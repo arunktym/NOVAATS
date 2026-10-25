@@ -12,7 +12,7 @@
 * **Band name and modulation** (for example FM & FM, top center). The rounded **A** or **B** indicator after the mode shows the active VFO slot. See the [Bands table](#bands-table) for more details.
 * **Info panel** (the box on the left side), also **Menu**. The parameters are explained in the [Menu](#menu) section. It can also show the current time, or the date and time after a successful synchronization. When Off Timer is enabled, this row alternates with the remaining time as **Zzz: hh:mm**. If the clock is not set, only the countdown is shown.
 * **Frequency** (center of the screen).
-* **FM station name** (RDS PS) or **frequency name** (right below the frequency). A frequency name appears for some popular frequencies like FT8, SSTV, CB channels, the Australian Bureau of Meteorology HF voice (VMC Wx, VMW Wx) and weather fax (VMC Fax, VMW Fax) outlets, the WWV/WWVH time signals, or a shortwave [schedule](#schedule). Can also display current **menu option** using a bigger font when the Zoom Menu setting is enabled.
+* **FM station name** (RDS PS) or **frequency name** (right below the frequency). A frequency name appears for some popular frequencies like FT8, SSTV, CB channels, the Australian Bureau of Meteorology HF voice (VMC Wx, VMW Wx) and weather fax (VMC Fax, VMW Fax) outlets, the WWV/WWVH time signals, the International Beacon Project frequencies (showing the beacon transmitting in the current 10-second slot), or a shortwave [schedule](#schedule). While a menu is open, this area shows the current value of the highlighted item instead. Can also display current **menu option** using a bigger font when the Zoom Menu setting is enabled.
 * **Tuning scale** (bottom of the screen). Can be replaced with additional RDS fields (RT, PTY) when extended RDS is enabled, or RSSI/SNR graphs in Scan mode.
 
 ## Alternative UI
@@ -58,6 +58,11 @@ The menu can be invoked by clicking the encoder button and is closed automatical
 * **Step** - Tuning step (not every step is available on every band and mode).
 * **Seek** - Seek up or down on AM/FM, normal tuning on LSB/USB (hardware seek function is not supported by SI4732 on SSB). Rotate or click the encoder to stop the seek. Use short press to switch between the seek and [schedule](#schedule) modes. Use press and rotate for manual fine tuning.
 * **Scan** - Scan a frequency range and plot the RSSI (S) and SNR (N) graphs (unfortunately, these metrics are almost meaningless in SSB modes due to SI4732 patch limitations). Both graphs are normalized to 0.0 - 1.0 range. While the Scan mode is active, short press the encoder for 0.5 seconds to rescan. To abort a running scan process click or rotate the encoder.
+* **ETM** - Easy Tuning Mode: scans the current FM or AM band once into a temporary list, then rotating the knob steps from station to station. Click to leave ETM. The list is kept until the band changes.
+* **Monitor** - Band monitor: sweeps the whole band again and again and draws a waterfall of signal strength over time with a max-hold graph above it. Audio is muted while it runs. Click the encoder to exit; the previous frequency is restored.
+* **On Air** - Lists the stations from the EiBi [schedule](#schedule) that are broadcasting right now within the current band. Rotate to scroll, click to tune. Requires a loaded schedule and a set clock. Not available on FM.
+* **Log It** - Appends the current reception (UTC time, frequency, mode, band, RSSI, SNR and station name) to the DX log. View, download (CSV) or clear the log on the web interface's **Log** page.
+* **Sound** - Sound profiles: **Normal** (factory defaults), **Music** (widest filters, no soft mute), **Voice** (mid-width filters, tamer AVC, mono FM), **DX** (narrow filters, maximum gain) and **Night** (narrow, gentle, quiet). A profile sets the bandwidth of the current band plus AVC, soft mute and FM stereo mode together; the individual settings can still be changed afterwards.
 * **Auto Store** - Seeks once through the current FM or AM band from its lower edge and stores every station found into the free memory slots. Click the encoder to stop early. Frequencies already stored for the band are skipped. Not available in SSB modes.
 * **Memory** - 99 slots to store favorite frequencies. Named slots show their name instead of the frequency and mode in the menu. A matching name also appears below the tuned frequency; a received RDS station name takes priority. Short press (>0.5 sec) on an empty slot to store the current frequency, short press to erase a slot, switch between stored slots by rotating the encoder, click to exit the menu. Edit memory slots using the receiver's **Memory** page over [Wi-Fi](#wi-fi) or via [remote control](remote.md). For older firmware, use the [legacy USB memory editor](memory.md).
 * **Squelch** - mute the speaker when the selected RSSI (dBuV) or SNR (dB) level is lower than the defined threshold. The setting is saved separately for each mode (FM, LSB, USB, AM). When Off, short press the encoder button to switch between RSSI and SNR. When enabled, short press turns squelch Off. Unlikely to work in SSB mode.
@@ -70,17 +75,26 @@ The menu can be invoked by clicking the encoder button and is closed automatical
 ## Settings menu
 
 * **Region** - Country or region profile. Selecting a region sets the FM band edges, the MW channel spacing (9 or 10 kHz), the FM de-emphasis, the RDS style and the default time zone in one step, and re-tunes the FM and MW bands to a typical frequency. **World** restores the original wide-open defaults (64-108 MHz FM, 9 kHz MW). The region is also asked for on the first boot after a preferences reset. See the [Regions table](#regions-table).
+* **Mem Bank** - Switches between three memory banks. The current 99 slots are saved into the current bank before the selected bank is loaded. The active bank is marked with an asterisk.
+* **Menu Style** - **Full** shows every item; **Simple** hides the expert items (VFO A/B, Squelch, Bandwidth, AGC/ATTN, AVC, SoftMute, Calibration, DSP Patches, USB Port, TCP Port, Scroll Dir., FM Stereo, Tune Accel, Invert).
 * **Stations** - Loads a ready-made list of the main AM and FM stations for a city into the memory slots, starting at slot 1. Only cities in the selected region are listed (World lists every city). Slots beyond the list are left untouched.
 * **Brightness** - Display brightness level (10...255). The minimal one draws about 80mA of the battery power, the default one about 100mA, the max level about 120mA.
 * **Date/Time** - Set the UTC date and time with the encoder. Click to select the next field, or short press to set the clock and close the menu. A timeout closes the menu without changing the clock.
 * **UTC Offset** - Affects the displayed date and time. The plain **UTC±n** entries are fixed offsets. The named zones at the end of the list (**AEST/AEDT**, **ACST/ACDT**, **NZST/NZDT**, **GMT/BST**, **CET/CEST**, **EET/EEST**, **ET/EDT**, **CT/CDT**, **MT/MDT**, **PT/PDT**) switch between standard and daylight time automatically using the Australian, New Zealand, European or North American rules.
+* **Clock** - What the info panel's time row shows: **Local**, **UTC**, or **Local+UTC** alternating every few seconds.
+* **Alarm** - Wakes the display and the audio at a local time of day. Click to move between hour, minute and On/Off, rotate to change, short press to save. The alarm needs a set clock and does not work after an Off Timer shutdown, since the receiver is then in deep sleep.
 * **Sleep Timer** - Automatic sleep interval in seconds (Off - disabled).
-* **Sleep Mode** - Locked - lock the encoder rotation during sleep; Unlocked - allow tuning the frequency in sleep mode; CPU Sleep - the maximum power saving mode. With the display being on, default brightness, and Wi-Fi the power consumption is about 170mA, without Wi-Fi 100mA, Locked/Unlocked modes draw about 70mA, CPU sleep mode draws about 40mA.
+* **Sleep Mode** - Locked - lock the encoder rotation during sleep; Unlocked - allow tuning the frequency in sleep mode; CPU Sleep - the maximum power saving mode; Clock - keeps the display on at low brightness showing a large clock with the date, time zone, UTC, sunrise/sunset (when a locator is set) and the tuned station, with the knob locked. With the display being on, default brightness, and Wi-Fi the power consumption is about 170mA, without Wi-Fi 100mA, Locked/Unlocked modes draw about 70mA, CPU sleep mode draws about 40mA.
 * **Off Timer** - Short press the menu entry to shut down immediately into deep sleep, or click to adjust the timer (5–240 minutes, in 5-minute steps). While adjusting, turn the encoder to start or restart the timer; short press to disable it (Off). The remaining time alternates with the date and time in the info panel. The timer works during sleep and restarts on each power-up. After shutdown, cycle the power switch or press reset to restart the receiver. This is not a true power-off state: the receiver still draws some current.
 * **Theme** - Color theme. Besides the original themes, NOVAATS adds Amber, Matrix, Nord, Solarized, Paper, Outback, Reef, Contrast (high contrast), Midnight and Sunset.
+* **Night Theme** - Off, or a theme to switch to automatically after sunset and back at sunrise. Requires a set clock and a Maidenhead locator entered on the web interface's **Config** page. The menu shows today's sunrise and sunset in local time.
 * **UI Layout** - Alternative UI layouts. For now there is just one alternative UI with large S-meter and S/N-meter.
 * **Zoom Menu** - Display the currently selected menu item using a larger font (accessibility option).
+* **Invert** - Inverts the display colours.
 * **Scroll Dir.** - Menu scroll direction for clockwise encoder turn.
+* **Tune Accel** - Speeds up tuning when the knob is turned quickly. Turn it off for one step per click at any speed.
+* **Seek Sens.** - How strong a station must be for Seek, Auto Store and ETM to stop: **Low** stops only on strong stations, **Normal** is the original behaviour, **High** stops on almost anything.
+* **Battery** - Show the battery as voltage or as an estimated percentage.
 * **RDS** - Radio Data System options: PS - radio station name, CT - date and time, RT - text, PTY - genre, ALL (EU/US) - everything, OFF - turn RDS off. RDS CT should contain UTC date and time, but some stations incorrectly transmit local or completely bogus values. The clock is synchronized from RDS only once. To synchronize it again, disable and re-enable RDS CT or switch the receiver off and on.
 * **FM Stereo** - **Auto** lets the receiver blend down to mono on its own as the signal gets worse, **Mono** forces mono audio, trading the stereo image for less hiss on a weak station.
 * **FM Region** - FM de-emphasis time constant by region (50µs for EU/JP/AU and 70µs for the US).
@@ -92,7 +106,14 @@ The menu can be invoked by clicking the encoder button and is closed automatical
 * **TCP Port** - TCP control mode: Off (default) or Ad hoc. In Ad hoc mode, one client can use the [remote control](remote.md#tcp-over-wi-fi) commands over Wi-Fi on port 60000. Wi-Fi must be enabled separately.
 * **Bluetooth** - Bluetooth LE mode: Off (default), Ad hoc, HID, or Unpair All. Ad hoc exposes the same [remote control](remote.md) protocol over BLE. HID makes the receiver act as a BLE HID central and connect to supported Bluetooth remotes/keyboards so their buttons can control tuning and menu actions. Unpair All clears all saved Bluetooth bonds and then switches Bluetooth to Off. WARNING: it is not recommended to enable both Bluetooth and Wi-Fi at the same time (the receiver might become unstable).
 * **Wi-Fi** - Wi-Fi mode: Off (default), Access Point, Access Point + Connect, Connect, Sync Only. More details on that below.
-* **About** - Informational screens (Help, Authors, System).
+* **Quick Tour** - Replays the four introduction screens shown after the first-boot setup.
+* **About** - Informational screens (Help, Authors, System). The System screen also reports whether an audio signal is present on IO11, which is factory-wired on V4B boards.
+
+## Web interface additions
+
+* **Remote** - Tune, change band, volume, mode, step and bandwidth, click or press the knob, and enter a frequency directly, with the current frequency, station and signal updated every second.
+* **Log** - The DX log as a table, newest first, with CSV download and a clear button.
+* **Config** - Region, time zone, locator and all the usual settings.
 
 ## Wi-Fi
 

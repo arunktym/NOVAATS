@@ -10,19 +10,62 @@ clock for where you live. Choose **World** to keep the original wide-open behavi
 
 ## What's new in NOVAATS
 
+**Getting started**
+
 | Feature | What it does |
 |---------|--------------|
-| **Region setup** | On first boot the radio asks for your region. Settings → Region changes it later. Each region sets the FM band edges, FM de-emphasis (50 µs or 75 µs), MW channel spacing (9 or 10 kHz), RDS style (EU or US) and a default time zone. |
-| **Station presets** | Settings → Stations loads a ready-made list of the main AM and FM stations for your city into the memory slots. Cities are filtered by the selected region. |
-| **Auto Store** | Menu → Auto Store seeks through the current FM or AM band once and stores every station it finds into free memory slots. |
-| **Daylight saving** | New time zones such as AEST/AEDT, NZST/NZDT, GMT/BST, CET/CEST and ET/EDT switch between standard and daylight time automatically. |
-| **Named HF frequencies** | Australian Bureau of Meteorology HF voice and weather fax outlets (VMC Charleville, VMW Wiluna) and the WWV/WWVH time signals are labelled on the display. |
+| **Region setup** | On first boot the radio asks for your region. Settings → Region changes it later. Each region sets the FM band edges, FM de-emphasis (50 µs or 75 µs), MW channel spacing (9 or 10 kHz), RDS style (EU or US) and a default time zone. **World** keeps the original defaults. |
+| **Station presets** | Settings → Stations loads the main AM and FM stations of your city into the memory slots. Cities are filtered by region. |
+| **Quick tour** | Four screens that explain the knob, the menus and where to find things. Shown after setup and available from Settings → Quick Tour. |
+| **Simple menu style** | Settings → Menu Style: Simple hides the expert items (AGC, AVC, soft mute, calibration, DSP patches, serial ports) for a short, friendly menu. |
+| **Live menu values** | While browsing a menu, the current value of the highlighted item is shown under the frequency. |
+
+**Finding stations**
+
+| Feature | What it does |
+|---------|--------------|
+| **Auto Store** | Menu → Auto Store seeks through the current FM or AM band once and stores every station found into free memory slots. |
+| **ETM** | Menu → ETM scans the band into a temporary list; the knob then steps straight from station to station. |
+| **On Air** | Menu → On Air lists the shortwave stations broadcasting right now on the current band (from the EiBi schedule). Click to tune. |
+| **Band monitor** | Menu → Monitor sweeps the whole band again and again and draws a waterfall of signal strength over time, with a max-hold graph. |
+| **Seek sensitivity** | Settings → Seek Sens. (Low, Normal, High) tunes how strong a station must be for Seek, Auto Store and ETM to stop. |
+| **Named HF frequencies** | Australian Bureau of Meteorology HF voice and weather fax outlets (VMC Charleville, VMW Wiluna), the WWV/WWVH time signals and the International Beacon Project frequencies, where the beacon transmitting right now is named. |
+
+**Listening**
+
+| Feature | What it does |
+|---------|--------------|
+| **Sound profiles** | Menu → Sound: Normal, Music, Voice, DX and Night set bandwidth, AVC, soft mute and FM stereo together. |
+| **DX log** | Menu → Log It saves the time, frequency, mode, signal and station name to a log. The web Log page lists it and downloads it as CSV. |
+| **Memory banks** | Settings → Mem Bank swaps all 99 memory slots between three banks, for example Home, Travel and Shortwave. |
+
+**Clock and display**
+
+| Feature | What it does |
+|---------|--------------|
+| **Daylight saving** | Time zones such as AEST/AEDT, NZST/NZDT, GMT/BST, CET/CEST and ET/EDT switch between standard and daylight time automatically. |
+| **Clock sleep screen** | Sleep Mode: Clock shows a dimmed clock with date, zone, UTC, sunrise/sunset and the tuned station instead of a blank display. |
+| **UTC clock** | Settings → Clock shows local time, UTC, or alternates between both in the info panel. |
+| **Alarm** | Settings → Alarm wakes the display and audio at a local time. |
+| **Sunrise, sunset, night theme** | Enter your Maidenhead locator on the web Config page. The clock screen shows sunrise and sunset, and Settings → Night Theme switches to a chosen theme after sunset and back at sunrise. |
 | **Ten new themes** | Amber, Matrix, Nord, Solarized, Paper, Outback, Reef, Contrast, Midnight and Sunset. |
+| **Display options** | Invert colours, tuning acceleration on/off, battery as volts or percent. |
+
+**Remote**
+
+| Feature | What it does |
+|---------|--------------|
+| **Web remote** | The web interface gains a Remote page with tuning, band, volume, mode, step, bandwidth and knob buttons, direct frequency entry and live status. |
+| **Region on the web** | The Config page can set the region and the locator. |
 
 Everything else, including Wi-Fi OTA updates, the web interface, Bluetooth remotes, EiBi
 shortwave schedules, DSP patches, memories and the two UI layouts, works exactly as in
 the original firmware. The [upstream user manual](https://esp32-si4732.github.io/ats-mini/manual.html)
 still applies, and the NOVAATS-specific additions are described in [docs/source/manual.md](docs/source/manual.md).
+
+**Not included:** CW, RTTY, SSTV and weather-fax decoding. The stock receiver has no audio path
+into the ESP32, so decoding would need the IO11 wiring mod. Settings → About → System reports
+whether an audio signal is present on IO11, which tells you if your board has it.
 
 ## Regions
 
@@ -99,7 +142,14 @@ NOVAATS-specific sources in `ats-mini/`:
 
 * `Region.h/.cpp` – region profiles and the daylight-saving rule identifiers
 * `Presets.h/.cpp` – city station lists
-* `AutoStore.h/.cpp` – one-pass band seek that fills memory slots
+* `AutoStore.h/.cpp` – Auto Store and ETM band scanning
+* `OnAir.h/.cpp` – the "Now on air" list built from the EiBi schedule
+* `Monitor.h/.cpp` – band monitor waterfall
+* `DxLog.h/.cpp` – DX log (CSV on the flash file system)
+* `Banks.h/.cpp` – memory banks
+* `Sun.h/.cpp` – Maidenhead locator, sunrise/sunset and the night theme
+* `Screens.h/.cpp` – clock sleep screen, NOVAATS splash and the quick tour
+* `PageLog.h`, `PageRemote.h` – web Log and Remote pages
 * `Utils.cpp` – daylight-saving calculations (`dstActive`)
 * `Themes.cpp` – the ten additional colour themes
 
