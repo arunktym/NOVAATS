@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOVAATS Radio Guide</title>
+<meta name="description" content="A friendly, step-by-step guide to the NOVAATS pocket radio by Pentapod. Written for complete beginners, kids, and readers who like clear, short text.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FBF7EE;      /* warm cream: easier on the eyes than white */
+    --ink: #1F2933;
+    --soft: #5B6770;
+    --line: #E2D9C8;
+    --accent: #1F6FB2;
+    --accent-soft: #E3EFFA;
+    --go: #2E7D4F;
+    --go-soft: #E2F3E8;
+    --warn: #B4531D;
+    --warn-soft: #FCEBDD;
+    --fun: #7A3FA8;
+    --fun-soft: #F0E6FA;
+    --card: #FFFFFF;
+    --maxw: 760px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #1B1E22; --ink: #EDE7DA; --soft: #B5AE9F; --line: #3A3F46;
+      --accent: #7DB6EA; --accent-soft: #223246; --go: #7CCB98; --go-soft: #203428;
+      --warn: #F0A06A; --warn-soft: #3E2A1E; --fun: #C9A3EE; --fun-soft: #33263F; --card: #24282E;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #1B1E22; --ink: #EDE7DA; --soft: #B5AE9F; --line: #3A3F46;
+    --accent: #7DB6EA; --accent-soft: #223246; --go: #7CCB98; --go-soft: #203428;
+    --warn: #F0A06A; --warn-soft: #3E2A1E; --fun: #C9A3EE; --fun-soft: #33263F; --card: #24282E;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Atkinson Hyperlegible", "Lexend", Verdana, Arial, sans-serif;
+    font-size: 19px; line-height: 1.75; letter-spacing: 0.01em; word-spacing: 0.08em;
+  }
+  body.font-lexend { font-family: "Lexend", Verdana, sans-serif; }
+  body.font-big { font-size: 23px; }
+  body.spacing-wide { letter-spacing: 0.06em; word-spacing: 0.25em; line-height: 2.1; }
+  header.top {
+    background: var(--accent); color: #fff; padding: 20px 16px;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 16px; }
+  header.top h1 { margin: 0; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 1.9em; letter-spacing: 0.02em; }
+  header.top p { margin: 6px 0 0; opacity: 0.95; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .toolbar button {
+    border: 2px solid rgba(255,255,255,0.7); background: rgba(255,255,255,0.12); color: #fff;
+    border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 0.85em; cursor: pointer;
+  }
+  .toolbar button[aria-pressed="true"] { background: #fff; color: var(--accent); }
+  nav.toc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; margin: 22px 0; }
+  nav.toc h2 { margin: 0 0 8px; font-size: 1.05em; }
+  nav.toc ol { margin: 0; padding-left: 1.3em; columns: 2; column-gap: 24px; }
+  nav.toc li { break-inside: avoid; margin: 4px 0; }
+  nav.toc a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  @media (max-width: 560px) { nav.toc ol { columns: 1; } }
+  main h2 {
+    font-family: "Lexend", sans-serif; font-size: 1.55em; margin: 48px 0 10px; padding-top: 10px;
+    border-top: 4px solid var(--line);
+  }
+  main h2 .num { display: inline-block; min-width: 2.1em; color: var(--accent); }
+  main h3 { font-family: "Lexend", sans-serif; font-size: 1.15em; margin: 28px 0 6px; }
+  p, li { max-width: 34em; }
+  ul, ol { padding-left: 1.4em; }
+  li { margin: 8px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; margin: 18px 0; }
+  .steps { counter-reset: step; list-style: none; padding: 0; }
+  .steps li { counter-increment: step; position: relative; padding-left: 3em; margin: 14px 0; }
+  .steps li::before {
+    content: counter(step); position: absolute; left: 0; top: 0.1em;
+    width: 2.1em; height: 2.1em; border-radius: 50%; background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-family: "Lexend", sans-serif;
+  }
+  .tip, .try, .careful, .fun {
+    border-left: 8px solid; border-radius: 10px; padding: 12px 16px; margin: 18px 0;
+  }
+  .tip { background: var(--accent-soft); border-color: var(--accent); }
+  .try { background: var(--go-soft); border-color: var(--go); }
+  .careful { background: var(--warn-soft); border-color: var(--warn); }
+  .fun { background: var(--fun-soft); border-color: var(--fun); }
+  .tip strong, .try strong, .careful strong, .fun strong { display: block; margin-bottom: 4px; font-family: "Lexend", sans-serif; }
+  .word { background: var(--fun-soft); border-radius: 6px; padding: 0 6px; font-weight: 700; }
+  kbd, .path {
+    font-family: inherit; font-weight: 700; background: var(--accent-soft); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; white-space: nowrap;
+  }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 0.95em; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--accent-soft); font-family: "Lexend", sans-serif; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; margin: 12px 0; }
+  summary { cursor: pointer; font-weight: 700; font-family: "Lexend", sans-serif; }
+  .quiz label { display: block; padding: 8px 12px; border: 2px solid var(--line); border-radius: 10px; margin: 6px 0; cursor: pointer; }
+  .quiz label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .quiz .result { font-weight: 700; margin-top: 6px; min-height: 1.5em; }
+  .radio-art { display: block; max-width: 100%; margin: 10px auto; }
+  .knob-table td:first-child { white-space: nowrap; font-weight: 700; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 600px) { .two { grid-template-columns: 1fr; } }
+  footer { margin: 60px 0 30px; color: var(--soft); font-size: 0.9em; border-top: 1px solid var(--line); padding-top: 16px; }
+  .totop { position: fixed; right: 14px; bottom: 14px; background: var(--accent); color: #fff; border-radius: 999px; padding: 10px 14px; text-decoration: none; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1><img src="../logo-mark.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">NOVAATS Radio Guide</h1>
+    <p>A friendly guide to the NOVAATS pocket radio, by Pentapod. No radio knowledge needed.</p>
+    <div class="toolbar" aria-label="Reading options">
+      <button type="button" data-toggle="font-big" aria-pressed="false">Bigger text</button>
+      <button type="button" data-toggle="spacing-wide" aria-pressed="false">More space between words</button>
+      <button type="button" data-toggle="font-lexend" aria-pressed="false">Lexend font</button>
+      <button type="button" id="themeBtn" aria-pressed="false">Dark page</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <h2>What is in this guide</h2>
+  <ol>
+    <li><a href="#what">What is this radio?</a></li>
+    <li><a href="#parts">The parts of the radio</a></li>
+    <li><a href="#knob">The one knob that does everything</a></li>
+    <li><a href="#first">Turning it on for the first time</a></li>
+    <li><a href="#listen">Listening to the radio</a></li>
+    <li><a href="#bands">FM, AM and shortwave, explained simply</a></li>
+    <li><a href="#find">Finding stations fast</a></li>
+    <li><a href="#memory">Saving your favourite stations</a></li>
+    <li><a href="#sound">Making it sound better</a></li>
+    <li><a href="#clock">The clock, alarm and night mode</a></li>
+    <li><a href="#shortwave">Shortwave adventures</a></li>
+    <li><a href="#weather">Weather and the sky</a></li>
+    <li><a href="#wifi">Connecting to Wi-Fi and the web page</a></li>
+    <li><a href="#settings">Every setting, in plain words</a></li>
+    <li><a href="#care">Battery and care</a></li>
+    <li><a href="#help">When something goes wrong</a></li>
+    <li><a href="#words">Radio words, explained</a></li>
+    <li><a href="#quiz">Quick quiz</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<h2 id="what"><span class="num">1.</span>What is this radio?</h2>
+<p>NOVAATS is a small radio that fits in your hand. It picks up sounds that travel through the air as invisible waves. Those waves are sent out by radio stations, sometimes from the other side of the world.</p>
+<p>It can hear three kinds of radio:</p>
+<ul>
+  <li><span class="word">FM</span>. Local music and talk stations. Clear sound. This is what most people mean by "the radio".</li>
+  <li><span class="word">AM</span>. Also local, with more talk and news. A bit crackly, but travels further, especially at night.</li>
+  <li><span class="word">Shortwave</span>. Stations from far away countries. Fainter and wobblier, but exciting, because the signal may have travelled thousands of kilometres.</li>
+</ul>
+<div class="fun"><strong>Fun fact</strong>Radio waves travel at the speed of light. A station in London reaches Sydney in about one twentieth of a second.</div>
+
+<h2 id="parts"><span class="num">2.</span>The parts of the radio</h2>
+<svg class="radio-art" viewBox="0 0 520 260" width="520" height="260" role="img" aria-label="Drawing of the NOVAATS radio showing the screen, knob, antenna, switch, USB-C socket and headphone socket">
+  <rect x="20" y="40" width="400" height="190" rx="18" fill="#2b2f36" stroke="#111" stroke-width="3"/>
+  <rect x="40" y="60" width="280" height="150" rx="8" fill="#0b1f33" stroke="#4fa3e0" stroke-width="2"/>
+  <text x="60" y="95" fill="#9fd1ff" font-family="Arial" font-size="14">FM  Stereo</text>
+  <text x="60" y="150" fill="#ffffff" font-family="Arial" font-size="40" font-weight="bold">102.5</text>
+  <text x="200" y="150" fill="#9fd1ff" font-family="Arial" font-size="16">MHz</text>
+  <text x="60" y="190" fill="#c9e8ff" font-family="Arial" font-size="14">Fine Music</text>
+  <circle cx="370" cy="135" r="38" fill="#444a55" stroke="#aaa" stroke-width="3"/>
+  <circle cx="370" cy="135" r="6" fill="#ddd"/>
+  <text x="370" y="200" fill="#ddd" font-family="Arial" font-size="13" text-anchor="middle">knob</text>
+  <line x1="60" y1="40" x2="60" y2="8" stroke="#999" stroke-width="5"/>
+  <circle cx="60" cy="6" r="4" fill="#999"/>
+  <text x="80" y="18" fill="#555" font-family="Arial" font-size="13">antenna (pull it out)</text>
+  <rect x="440" y="80" width="30" height="14" rx="4" fill="#999"/>
+  <text x="438" y="72" fill="#555" font-family="Arial" font-size="12">on / off</text>
+  <rect x="440" y="130" width="30" height="12" rx="6" fill="#999"/>
+  <text x="438" y="122" fill="#555" font-family="Arial" font-size="12">USB-C (charge)</text>
+  <circle cx="455" cy="190" r="7" fill="#999"/>
+  <text x="438" y="212" fill="#555" font-family="Arial" font-size="12">headphones</text>
+</svg>
+<ul>
+  <li><strong>Screen.</strong> Shows the frequency in big numbers, the station name, the time and the signal strength.</li>
+  <li><strong>Knob.</strong> You turn it and you press it. That is all the controls there are. Section 3 explains it.</li>
+  <li><strong>Antenna.</strong> The metal rod that pulls out. Longer is better for AM and shortwave. For FM, about half way is fine.</li>
+  <li><strong>Power switch.</strong> On the side. Slide it to turn the radio on or off.</li>
+  <li><strong>USB-C socket.</strong> For charging, and for connecting to a computer.</li>
+  <li><strong>Headphone socket.</strong> 3.5 mm. Plug in headphones or a small speaker. The headphone lead also works as an extra antenna.</li>
+</ul>
+
+<h2 id="knob"><span class="num">3.</span>The one knob that does everything</h2>
+<p>There are only four moves to learn. Everything in this guide uses them.</p>
+<table class="knob-table">
+  <tr><th>Move</th><th>What it does</th></tr>
+  <tr><td>Turn</td><td>Changes the frequency, or moves up and down a list.</td></tr>
+  <tr><td>Click (a quick tap)</td><td>Opens the menu, or chooses the highlighted thing.</td></tr>
+  <tr><td>Press (hold for about 1 second)</td><td>A shortcut. On the main screen it opens the volume. In lists it often means "save" or "remove".</td></tr>
+  <tr><td>Hold (2 seconds or more)</td><td>Turns the screen off and on. The radio keeps playing.</td></tr>
+</table>
+<div class="tip"><strong>How to tell click from press</strong>Say "tick" while you tap: that is a click. Say "one banana" while you hold: that is a press. Say "one banana, two banana": that is a hold.</div>
+<p>Menus close by themselves after about ten seconds if you do nothing. That is normal. Just click again.</p>
+<div class="try"><strong>Try it</strong>Turn the knob and watch the big number change. Click once and a menu appears. Wait ten seconds and watch it disappear.</div>
+
+<h2 id="first"><span class="num">4.</span>Turning it on for the first time</h2>
+<ol class="steps">
+  <li>Pull the antenna all the way out.</li>
+  <li>Slide the power switch on. The NOVAATS logo shows for a moment.</li>
+  <li>A help screen appears. Click the knob.</li>
+  <li><strong>Choose your region.</strong> Turn to your country and click. For Australia choose <kbd>Australia</kbd>. Choose <kbd>World</kbd> if your country is not listed. This sets up the radio bands, the clock and the time zone for where you live.</li>
+  <li><strong>Choose your city.</strong> Turn to your city and click. The radio fills its memory with your local stations. Choose <kbd>Skip</kbd> if your city is not there. You can always add stations later.</li>
+  <li><strong>Read the quick tour.</strong> Four short screens. Click to turn the page.</li>
+</ol>
+<p>That is it. You are listening to the radio.</p>
+<div class="tip"><strong>Did you get a pre-set radio?</strong>Some NOVAATS radios are set up before they are shipped. Those skip straight from the help screen to the tour, with the stations already loaded.</div>
+
+<h2 id="listen"><span class="num">5.</span>Listening to the radio</h2>
+<h3>Changing the volume</h3>
+<p>Press the knob (one banana). The volume shows. Turn to change it. Click to finish. Press again while the volume is showing to mute.</p>
+<h3>Changing the station</h3>
+<p>Turn the knob. Slowly for small steps, quickly for big jumps. Or use one of the fast ways in section 7.</p>
+<h3>Changing the band</h3>
+<p>Click, turn to <kbd>Band</kbd>, click. Turn to choose <kbd>FM</kbd>, <kbd>MW</kbd> (that is AM) or one of the shortwave bands. Click.</p>
+<h3>Reading the screen</h3>
+<ul>
+  <li>The <strong>bars at the top left</strong> show how strong the signal is. More bars, better sound.</li>
+  <li>The <strong>big number</strong> is the frequency. It is the station's address.</li>
+  <li>The <strong>name under the number</strong> comes from the station itself on FM, or from your memory list, or from a world schedule on shortwave.</li>
+  <li>The <strong>box on the left</strong> shows the step, the filter width, the volume and the time.</li>
+  <li>The <strong>battery</strong> is at the top right.</li>
+</ul>
+<div class="careful"><strong>If you hear nothing</strong>Check the volume. Check the antenna is out. Try the Seek command in section 7. On shortwave, try again after dark: many stations only come through at night.</div>
+
+<h2 id="bands"><span class="num">6.</span>FM, AM and shortwave, explained simply</h2>
+<div class="two">
+  <div class="card"><h3>FM</h3><p>87.5 to 108 MHz. Clear sound, stereo in headphones. Reaches about 50 to 100 km from the transmitter. Local stations only.</p></div>
+  <div class="card"><h3>AM (MW)</h3><p>531 to 1701 kHz. Talk, news, sport. Travels much further at night, when you can hear stations from other states.</p></div>
+  <div class="card"><h3>Shortwave</h3><p>1.7 to 30 MHz. Split into bands with names like 49 metres or 31 metres. Signals bounce off the sky and come down thousands of kilometres away.</p></div>
+  <div class="card"><h3>SSB</h3><p>A special mode for ham radio, ships and aircraft. Sounds like Donald Duck until you tune exactly. Choose <kbd>LSB</kbd> or <kbd>USB</kbd> under <kbd>Mode</kbd>.</p></div>
+</div>
+<div class="fun"><strong>Why do shortwave stations come and go?</strong>Shortwave signals bounce off a layer of the sky called the ionosphere. The sun changes that layer all day long. At dusk and dawn, the "grey line", signals travel furthest. NOVAATS has a map for this. See section 11.</div>
+
+<h2 id="find"><span class="num">7.</span>Finding stations fast</h2>
+<p>Turning the knob works, but these are quicker.</p>
+<h3>Seek</h3>
+<p>Click, turn to <kbd>Seek</kbd>, click. Turn right to jump to the next station up, left for down. Click to stop. If Seek skips stations you can hear, or stops on noise, change <kbd>Settings &rarr; Seek Sens.</kbd>.</p>
+<h3>Auto Store</h3>
+<p>Click, turn to <kbd>Auto Store</kbd>, click. The radio sweeps the whole band once and saves every station it finds into empty memory slots. Takes about a minute on FM.</p>
+<h3>ETM (easy tuning)</h3>
+<p>Click, turn to <kbd>ETM</kbd>, click. The radio sweeps the band into a temporary list. Now turning the knob jumps straight from station to station, nothing in between. Click to leave ETM.</p>
+<h3>Scan and Monitor</h3>
+<p><kbd>Scan</kbd> draws a graph of signal strength around your frequency. <kbd>Monitor</kbd> draws a moving picture of the whole band over time, so you can see where stations live. Sound is off while it draws. Click to stop.</p>
+<h3>Discover (shortwave)</h3>
+<p>Click, turn to <kbd>Discover</kbd>, click. The radio plays each station that is on air right now for ten seconds, then moves to the next. Like flicking through channels. Click when you hear something you like.</p>
+<div class="try"><strong>Try it</strong>Go to FM, run Auto Store, then open <kbd>Memory</kbd> and turn through what it found.</div>
+
+<h2 id="memory"><span class="num">8.</span>Saving your favourite stations</h2>
+<p>NOVAATS has 99 memory slots, and three banks of them, so 297 in total.</p>
+<h3>Saving a station</h3>
+<ol class="steps">
+  <li>Tune to the station.</li>
+  <li>Click, turn to <kbd>Memory</kbd>, click.</li>
+  <li>Turn to an empty slot. Empty slots show <kbd>- - -</kbd>.</li>
+  <li>Press (one banana). The station is saved.</li>
+</ol>
+<h3>Going to a saved station</h3>
+<p>Click, <kbd>Memory</kbd>, click, turn. Each slot plays as you pass it. Click to stay.</p>
+<h3>Deleting a slot</h3>
+<p>In the Memory list, turn to the slot and press. It becomes empty.</p>
+<h3>Favorites</h3>
+<p>Your very best stations, one click away. Tune to a saved station, open <kbd>Favorites</kbd>, and choose <kbd>+ Add current</kbd>. Press on a favourite to remove it.</p>
+<h3>Giving stations names</h3>
+<p>Names are typed on the web page, section 13. The lists loaded at setup already have names.</p>
+<h3>Memory banks</h3>
+<p><kbd>Settings &rarr; Mem Bank</kbd> swaps all 99 slots for another set. Use one bank for home, one for travel, one for shortwave. Banks can be named on the web page.</p>
+<div class="tip"><strong>Which stations are already in there?</strong>If you chose a city at setup, the first slots hold your local ABC, SBS and commercial stations. Australian radios may also hold the NSW Utility list: weather broadcasts, time signals and CB channels. Section 11 explains them.</div>
+
+<h2 id="sound"><span class="num">9.</span>Making it sound better</h2>
+<h3>Sound profiles</h3>
+<p>Click, turn to <kbd>Sound</kbd>, click, then choose:</p>
+<table>
+  <tr><th>Profile</th><th>Use it when</th></tr>
+  <tr><td>Normal</td><td>Everyday listening. The factory sound.</td></tr>
+  <tr><td>Music</td><td>Strong local stations. Fullest sound.</td></tr>
+  <tr><td>Voice</td><td>Talk radio. Cuts hiss, makes speech clearer.</td></tr>
+  <tr><td>DX</td><td>Weak, far-away stations. Narrow and loud. "DX" is radio slang for long distance.</td></tr>
+  <tr><td>Night</td><td>Quiet listening in bed.</td></tr>
+</table>
+<h3>Headphones and speakers</h3>
+<p>Plug into the 3.5 mm socket. The speaker switches off. FM plays in stereo. For a Bluetooth speaker, use a small Bluetooth transmitter plugged into the headphone socket. The radio itself cannot send sound over Bluetooth.</p>
+<h3>Mono</h3>
+<p>Weak FM stations hiss less in mono. <kbd>Settings &rarr; FM Stereo &rarr; Mono</kbd>.</p>
+<details><summary>For the curious: Bandwidth, AGC, AVC and Soft Mute</summary>
+<p>These are the dials behind the Sound profiles. <strong>Bandwidth</strong> is how wide a slice of radio you listen to. Narrow cuts noise but muffles music. <strong>AGC</strong> turns the radio's gain up and down by itself. <strong>AVC</strong> is the loudest it is allowed to go. <strong>Soft Mute</strong> quietens the hiss between stations. They are hidden in the Simple menu style.</p></details>
+
+<h2 id="clock"><span class="num">10.</span>The clock, alarm and night mode</h2>
+<h3>Setting the time</h3>
+<p>The easiest way: connect Wi-Fi (section 13) and the time sets itself. Or listen to an FM station that sends the time, with <kbd>Settings &rarr; RDS</kbd> on a setting that includes CT. Or set it by hand in <kbd>Settings &rarr; Date/Time</kbd>, in UTC, which is the world's reference time. Your time zone was set when you chose your region, and it moves to daylight saving by itself.</p>
+<h3>The clock screen</h3>
+<p><kbd>Settings &rarr; Sleep Mode &rarr; Clock</kbd>. When the screen times out it shows a big dimmed clock with the date, the time zone, UTC, sunrise and sunset, and the weather or the station playing. Any click wakes it.</p>
+<h3>Alarm</h3>
+<p><kbd>Settings &rarr; Alarm</kbd>. Click to move between hours, minutes, On/Off and the memory slot to wake up on. Turn to change. Press to save. The radio must be switched on, with the screen asleep or awake, for the alarm to work.</p>
+<h3>Night theme</h3>
+<p>Give the radio your location (section 12), then <kbd>Settings &rarr; Night Theme</kbd> picks a dark colour theme that switches on at sunset and off at sunrise, with its own brightness in <kbd>Night Brt</kbd>.</p>
+
+<h2 id="shortwave"><span class="num">11.</span>Shortwave adventures</h2>
+<p>This is where the radio gets exciting. A few tools make it easy.</p>
+<h3>Load the schedule</h3>
+<p>Connect Wi-Fi, then <kbd>Settings &rarr; Load EiBi</kbd>. The radio downloads a list of every shortwave broadcast in the world, with times. Do this twice a year, in late March and late October, when the seasons change.</p>
+<h3>On Air</h3>
+<p>Click, <kbd>On Air</kbd>, click. A list of stations broadcasting right now on your band. Turn, click to tune. Press on a station to <strong>follow</strong> it: the radio will tell you, or even tune itself, when that station next comes on air. <kbd>Settings &rarr; Following</kbd> lists what you follow.</p>
+<h3>HF Conditions</h3>
+<p>Click, <kbd>HF Cond.</kbd>, click. Needs Wi-Fi. The radio asks NOAA, the American space weather office, how active the sun is, and rates each shortwave band Good, Fair, Poor or Closed, for day or night. If it says the 49 metre band is Good tonight, go there.</p>
+<h3>Grey Line</h3>
+<p>Click, <kbd>Grey Line</kbd>, click. A world map shows where it is day and where it is night right now. The pale band between them is the grey line. Stations on the grey line, or on the night side, come in best. Your location is a red circle. Set it in section 12.</p>
+<h3>Listening history</h3>
+<p>Leave the radio on a saved station and it quietly learns when that station is strongest. Open <kbd>Memory</kbd> on that station and the hint reads "Best heard around 21:00".</p>
+<h3>Log It</h3>
+<p>Heard something far away? Click, <kbd>Log It</kbd>. The time, frequency and station are written to your log. Read or download it on the web page.</p>
+<h3>Named frequencies</h3>
+<p>Some frequencies show a name even without the schedule: FT8 and SSTV ham spots, CB channels, WWV and WWVH time signals, and the Australian Bureau of Meteorology weather outlets VMC and VMW. On the beacon frequencies 14100, 18110, 21150, 24930 and 28200 kHz, the screen names the beacon transmitting in the current ten-second slot.</p>
+<div class="card">
+  <h3>The NSW Utility memory list, explained</h3>
+  <table>
+    <tr><th>Slot name</th><th>What you hear</th></tr>
+    <tr><td>VMC Wx 4 / 8 / 12</td><td>Bureau of Meteorology weather forecasts read aloud for ships, from Charleville in Queensland. In USB mode. Use 4 MHz at night, 8 MHz most of the day, 12 MHz around midday. They broadcast at set times, so silence means "not yet".</td></tr>
+    <tr><td>VMC Fax</td><td>Weather charts sent as sound. You hear a buzzing warble. A computer with a decoder turns it into a map. The radio cannot decode it on its own.</td></tr>
+    <tr><td>Marine SOS</td><td>2182 kHz, the ship emergency and calling channel. Usually quiet, which is good news.</td></tr>
+    <tr><td>VOLMET AU</td><td>Aviation weather for pilots, read by a voice, every half hour.</td></tr>
+    <tr><td>WWVH 10 / 15</td><td>The time, every minute, from Hawaii. Ticks and a voice. Great for setting watches.</td></tr>
+    <tr><td>CB 35 LSB, CB 8, CB 16</td><td>Citizen band radio on 27 MHz. Truck drivers and hobbyists. Mostly quiet except in the afternoon when conditions are good.</td></tr>
+    <tr><td>IBP 20m, FT8</td><td>Ham radio beacons and digital chatter. FT8 sounds like a chorus of whistles. Hams decode it with a laptop.</td></tr>
+  </table>
+</div>
+<div class="fun"><strong>Challenge</strong>Try to hear a station from another country. Go to the 31 metre band after sunset, open On Air, and tune the strongest one. Then Log It.</div>
+
+<h2 id="weather"><span class="num">12.</span>Weather and the sky</h2>
+<p>Several features need to know where you are. Give the radio a <span class="word">locator</span>, a short code for your part of the world. Enter it on the web page (section 13) under Config, Locator.</p>
+<table>
+  <tr><th>Place</th><th>Locator</th></tr>
+  <tr><td>Sydney</td><td>QF56</td></tr>
+  <tr><td>Newcastle</td><td>QF57</td></tr>
+  <tr><td>Wollongong</td><td>QF55</td></tr>
+  <tr><td>Canberra</td><td>QF44</td></tr>
+  <tr><td>Melbourne</td><td>QF22</td></tr>
+  <tr><td>Brisbane</td><td>QG62</td></tr>
+  <tr><td>Adelaide</td><td>PF95</td></tr>
+  <tr><td>Perth</td><td>OF78</td></tr>
+  <tr><td>Hobart</td><td>QE37</td></tr>
+  <tr><td>Darwin</td><td>PH57</td></tr>
+</table>
+<p>For other places, search the web for "Maidenhead locator" and type your town. Four letters and numbers are enough.</p>
+<p>With the locator set and Wi-Fi on:</p>
+<ul>
+  <li>The clock screen shows <strong>sunrise and sunset</strong>, and the current <strong>weather</strong> with today's high and low. Turn weather off in <kbd>Settings &rarr; Weather</kbd>.</li>
+  <li>The <strong>Grey Line</strong> map marks your spot.</li>
+  <li>The <strong>Night Theme</strong> knows when it gets dark.</li>
+</ul>
+
+<h2 id="wifi"><span class="num">13.</span>Connecting to Wi-Fi and the web page</h2>
+<p>Wi-Fi is optional. Without it the radio is a radio. With it you get the time, the shortwave schedule, space weather, local weather, firmware updates and a web page to control everything from a phone.</p>
+<h3>First connection</h3>
+<ol class="steps">
+  <li>On the radio: <kbd>Settings &rarr; Wi-Fi &rarr; AP Only</kbd>, click. The radio makes its own Wi-Fi network called <kbd>ATS-Mini</kbd>.</li>
+  <li>On your phone, join that network. Open a browser and go to <kbd>http://10.1.1.1</kbd>.</li>
+  <li>Open the <kbd>Wi-Fi</kbd> page. Type your home Wi-Fi name and password. Set the mode to <kbd>Connect</kbd>. Save.</li>
+  <li>Join your home Wi-Fi again on the phone. On the radio, open <kbd>Settings &rarr; About</kbd>. The QR code now opens the radio's web page. Scan it, or type the address shown.</li>
+</ol>
+<h3>What the web page can do</h3>
+<ul>
+  <li><strong>Status</strong>: what is playing, signal, battery.</li>
+  <li><strong>Remote</strong>: buttons to tune, change band and volume, and type a frequency.</li>
+  <li><strong>Memory</strong>: name, edit, reorder, back up and restore your saved stations.</li>
+  <li><strong>Log</strong>: your DX log, with a CSV download.</li>
+  <li><strong>Config</strong>: region, time zone, locator, bank names, theme and all the settings.</li>
+  <li><strong>Update</strong>: install a newer NOVAATS over Wi-Fi.</li>
+</ul>
+<div class="careful"><strong>Bluetooth and Wi-Fi together</strong>Use one or the other. Running both at once can make the radio unstable.</div>
+
+<h2 id="settings"><span class="num">14.</span>Every setting, in plain words</h2>
+<p>Click, turn to <kbd>Settings</kbd>, click. While you turn through the list, the current value shows under the frequency.</p>
+<details open><summary>Getting started</summary>
+<ul>
+  <li><strong>Region</strong>: your country. Sets the bands, the FM sound standard, the AM channel spacing, RDS style and time zone.</li>
+  <li><strong>Stations</strong>: load a city's station list into memory.</li>
+  <li><strong>Mem Bank</strong>: switch between the three memory banks.</li>
+  <li><strong>Menu Style</strong>: Full shows everything. Simple hides the expert items and shortens the band list.</li>
+  <li><strong>Quick Tour</strong>: replay the introduction.</li>
+</ul></details>
+<details><summary>Screen and clock</summary>
+<ul>
+  <li><strong>Brightness</strong>: screen brightness. Lower saves battery.</li>
+  <li><strong>Date/Time</strong>: set the clock by hand, in UTC.</li>
+  <li><strong>UTC Offset</strong>: your time zone. Zones like AEST/AEDT change for daylight saving by themselves.</li>
+  <li><strong>Clock</strong>: show local time, UTC, or both in the info box.</li>
+  <li><strong>Alarm</strong>: wake-up time, on/off, and which memory to play.</li>
+  <li><strong>Sleep Timer</strong>: seconds before the screen turns off. Off keeps it on.</li>
+  <li><strong>Sleep Mode</strong>: what the screen does when it sleeps. Locked, Unlocked, CPU Sleep (saves most battery) or Clock.</li>
+  <li><strong>Off Timer</strong>: switch the whole radio off after a set number of minutes. Press on the entry to switch off right now.</li>
+  <li><strong>Theme</strong>: colours. Twenty-one to choose from.</li>
+  <li><strong>Night Theme</strong> and <strong>Night Brt</strong>: automatic theme and brightness after sunset.</li>
+  <li><strong>UI Layout</strong>: the normal screen or one with big meters.</li>
+  <li><strong>Invert</strong>: swap light and dark on the screen.</li>
+  <li><strong>Zoom Menu</strong>: show the chosen menu item in big letters. On by default.</li>
+  <li><strong>Scroll Dir.</strong>: which way the knob moves through lists.</li>
+</ul></details>
+<details><summary>Tuning and sound</summary>
+<ul>
+  <li><strong>Tune Accel</strong>: turn fast to jump far. Off means one step per click, always.</li>
+  <li><strong>Seek Sens.</strong>: how strong a station must be before Seek stops. Low, Normal or High.</li>
+  <li><strong>RDS</strong>: what to read from FM stations: name (PS), time (CT), text (RT), genre (PTY), or everything.</li>
+  <li><strong>RDS AF</strong>: when an FM station fades, hop to another frequency of the same station if it is stronger.</li>
+  <li><strong>FM Stereo</strong>: Auto or Mono.</li>
+  <li><strong>FM Region</strong>: the FM sound standard. 50 µs for Australia, Europe and Japan; 75 µs for the Americas. Set by Region.</li>
+  <li><strong>Calibration</strong>: fine correction for SSB. Experts only.</li>
+  <li><strong>DSP Patches</strong>: alternative tuner software. Experts only.</li>
+</ul></details>
+<details><summary>Battery</summary>
+<ul>
+  <li><strong>Battery</strong>: show volts or a percentage.</li>
+  <li><strong>Low Batt Off</strong>: warn when the battery is low and switch off before it is empty.</li>
+</ul></details>
+<details><summary>Shortwave and internet</summary>
+<ul>
+  <li><strong>Load EiBi</strong>: download the shortwave schedule.</li>
+  <li><strong>Follow Mode</strong>: when a followed station comes on air, just tell me, or tune to it.</li>
+  <li><strong>Following</strong>: the stations you follow. Press to remove one.</li>
+  <li><strong>Weather</strong>: show weather on the clock screen.</li>
+  <li><strong>Update FW</strong>: check for and install a newer NOVAATS.</li>
+</ul></details>
+<details><summary>Connections</summary>
+<ul>
+  <li><strong>USB Port</strong>, <strong>TCP Port</strong>: let a computer control the radio with text commands. Off unless you need them.</li>
+  <li><strong>Bluetooth</strong>: Off, Ad hoc (text commands over Bluetooth), HID (use a Bluetooth remote or keyboard to control the radio), Unpair All.</li>
+  <li><strong>Wi-Fi</strong>: Off, AP Only, AP+Connect, Connect, Sync Only. See section 13.</li>
+  <li><strong>About</strong>: help, credits and technical details.</li>
+</ul></details>
+
+<h2 id="care"><span class="num">15.</span>Battery and care</h2>
+<ul>
+  <li>Charge with any USB-C cable and a phone charger. A small light near the socket glows while charging. The screen shows a lightning symbol.</li>
+  <li>A full charge lasts around 8 to 10 hours of listening with the screen on, longer with the screen off or dimmed.</li>
+  <li>Push the antenna in before putting the radio in a bag. It bends easily.</li>
+  <li>Keep it out of the rain and off the car dashboard in summer.</li>
+  <li>The radio picks up noise from phone chargers, laptops and LED lights. Move a metre or two away for cleaner sound.</li>
+</ul>
+
+<h2 id="help"><span class="num">16.</span>When something goes wrong</h2>
+<details><summary>Nothing on the screen</summary><p>Slide the power switch off and on. Charge it for an hour. If the screen stays black after that, hold the knob while switching on to reset the settings.</p></details>
+<details><summary>Only hiss, no stations</summary><p>Pull the antenna out. Check you are on FM, where stations are easiest to find. Run Seek. Check <kbd>Settings &rarr; Region</kbd> is right: a wrong region can hide part of the FM band.</p></details>
+<details><summary>The time is wrong</summary><p>Check <kbd>Settings &rarr; UTC Offset</kbd>. For Sydney it should read AEST/AEDT. If the clock is not set at all, connect Wi-Fi or set it in Date/Time.</p></details>
+<details><summary>My saved stations vanished</summary><p>Check <kbd>Settings &rarr; Mem Bank</kbd>. You may be looking at another bank. Each bank has its own 99 slots.</p></details>
+<details><summary>The menu keeps closing</summary><p>That is on purpose. Menus close after ten seconds of no activity. Click to open it again.</p></details>
+<details><summary>Shortwave stations sound like ducks</summary><p>You are in SSB mode on a normal broadcast, or in AM mode on an SSB signal. Click, <kbd>Mode</kbd>, and try AM, USB or LSB until the voice sounds right.</p></details>
+<details><summary>I want to start again</summary><p>Switch the radio off. Hold the knob down. Switch on while holding. Let go when "Resetting Preferences" shows. The first-time setup runs again. Your memory banks on the flash storage are kept, but the current slots are cleared.</p></details>
+<details><summary>Still stuck?</summary><p>Open <kbd>Settings &rarr; About</kbd>, turn to the System page, and note the firmware version and what it says. Then ask for help on the NOVAATS GitHub page.</p></details>
+
+<h2 id="words"><span class="num">17.</span>Radio words, explained</h2>
+<table>
+  <tr><th>Word</th><th>Meaning</th></tr>
+  <tr><td>Frequency</td><td>A station's address, measured in kHz or MHz. Higher numbers are further up the dial.</td></tr>
+  <tr><td>kHz, MHz</td><td>Kilohertz and megahertz. A thousand and a million waves per second. FM uses MHz, AM and shortwave use kHz.</td></tr>
+  <tr><td>Band</td><td>A range of frequencies with something in common, like "FM" or "49 metres".</td></tr>
+  <tr><td>Mode</td><td>How the sound is coded onto the wave: FM, AM, USB or LSB.</td></tr>
+  <tr><td>RDS</td><td>Radio Data System. Text that FM stations send along with the sound: their name, the time, song titles.</td></tr>
+  <tr><td>Signal, RSSI</td><td>How strong the station is. The bars at the top left.</td></tr>
+  <tr><td>SNR</td><td>Signal to noise. How much louder the station is than the hiss. Higher is cleaner.</td></tr>
+  <tr><td>Seek</td><td>Jump to the next station automatically.</td></tr>
+  <tr><td>Memory</td><td>A saved station.</td></tr>
+  <tr><td>DX</td><td>Radio slang for a far-away station.</td></tr>
+  <tr><td>UTC</td><td>World time, used by radio schedules everywhere. Sydney is UTC plus 10 or 11 hours.</td></tr>
+  <tr><td>EiBi</td><td>A free list of all the shortwave broadcasts in the world, kept by a German enthusiast since the 1990s.</td></tr>
+  <tr><td>Grey line</td><td>The strip of the Earth where the sun is rising or setting. Long-distance radio is best there.</td></tr>
+  <tr><td>Locator</td><td>A short code for where you are on the map, like QF56 for Sydney.</td></tr>
+  <tr><td>SSB, USB, LSB</td><td>Single sideband, a thin mode used by hams, ships and planes. Upper and lower are its two halves.</td></tr>
+  <tr><td>CB</td><td>Citizen band. Public two-way radio on 27 MHz.</td></tr>
+  <tr><td>Firmware</td><td>The software inside the radio. NOVAATS is firmware.</td></tr>
+</table>
+
+<h2 id="quiz"><span class="num">18.</span>Quick quiz</h2>
+<p>No score is kept. It is just for fun.</p>
+<div class="quiz card" data-answer="b">
+  <p><strong>1. How do you open the volume quickly?</strong></p>
+  <label><input type="radio" name="q1" value="a"> Turn the knob</label>
+  <label><input type="radio" name="q1" value="b"> Press the knob for about one second</label>
+  <label><input type="radio" name="q1" value="c"> Hold the knob for two seconds</label>
+  <div class="result" aria-live="polite"></div>
+</div>
+<div class="quiz card" data-answer="c">
+  <p><strong>2. Which band can bring in stations from other countries?</strong></p>
+  <label><input type="radio" name="q2" value="a"> FM</label>
+  <label><input type="radio" name="q2" value="b"> AM in the daytime</label>
+  <label><input type="radio" name="q2" value="c"> Shortwave, especially after dark</label>
+  <div class="result" aria-live="polite"></div>
+</div>
+<div class="quiz card" data-answer="a">
+  <p><strong>3. What does Auto Store do?</strong></p>
+  <label><input type="radio" name="q3" value="a"> Finds every station on the band and saves them to memory</label>
+  <label><input type="radio" name="q3" value="b"> Turns the radio off automatically</label>
+  <label><input type="radio" name="q3" value="c"> Stores the time</label>
+  <div class="result" aria-live="polite"></div>
+</div>
+<div class="quiz card" data-answer="b">
+  <p><strong>4. The grey line is...</strong></p>
+  <label><input type="radio" name="q4" value="a"> A broken part of the screen</label>
+  <label><input type="radio" name="q4" value="b"> Where the sun is rising or setting, and long-distance radio works best</label>
+  <label><input type="radio" name="q4" value="c"> The cable for charging</label>
+  <div class="result" aria-live="polite"></div>
+</div>
+
+</main>
+
+<footer>
+  <p>NOVAATS is an open-source project by Pentapod, built on the ATS Mini firmware by the esp32-si4732 community. This guide may be copied and shared freely.</p>
+  <p>Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Space weather by NOAA SWPC. Map outlines from Natural Earth. Shortwave schedule by EiBi.</p>
+</footer>
+</div>
+<a class="totop" href="#top" aria-label="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Top</a>
+
+<script>
+  // Reading options, remembered on this device only
+  const body = document.body;
+  const prefs = (() => { try { return JSON.parse(localStorage.getItem('novaatsGuidePrefs') || '{}'); } catch (e) { return {}; } })();
+  const save = () => { try { localStorage.setItem('novaatsGuidePrefs', JSON.stringify(prefs)); } catch (e) {} };
+  document.querySelectorAll('.toolbar button[data-toggle]').forEach(btn => {
+    const cls = btn.dataset.toggle;
+    const apply = on => { body.classList.toggle(cls, on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+    apply(!!prefs[cls]);
+    btn.addEventListener('click', () => { prefs[cls] = !prefs[cls]; apply(prefs[cls]); save(); });
+  });
+  const themeBtn = document.getElementById('themeBtn');
+  const applyTheme = t => {
+    if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme');
+    themeBtn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+    themeBtn.textContent = t === 'dark' ? 'Light page' : 'Dark page';
+  };
+  applyTheme(prefs.theme || '');
+  themeBtn.addEventListener('click', () => { prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark'; applyTheme(prefs.theme); save(); });
+
+  // Quiz
+  document.querySelectorAll('.quiz').forEach(q => {
+    q.addEventListener('change', e => {
+      const ok = e.target.value === q.dataset.answer;
+      const r = q.querySelector('.result');
+      r.textContent = ok ? 'Yes, that is right.' : 'Not quite. Have another go.';
+      r.style.color = ok ? 'var(--go)' : 'var(--warn)';
+    });
+  });
+</script>
+</body>
+</html>

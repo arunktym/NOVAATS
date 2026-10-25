@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" alt="NOVAATS" width="320"></p>
+
 # NOVAATS
 
 Custom firmware for the ATS Mini pocket receiver (ESP32-S3 + SI4732), built on the
@@ -181,4 +183,6 @@ NOVAATS is a fork of the esp32-si4732 ATS Mini firmware by Max Arnold (R9UCL),
 Marat Fayzullin, Goshante, G8PTN (Dave), Sunnygold, Ralph Xavier, Volos Projects and
 PU2CLR (Ricardo Caratti). NOVAATS is a Pentapod open-source project, maintained by Arun (arunktym).
 
-Released under the MIT licence, see [LICENSE](LICENSE).
+Released under the MIT licence, see [LICENSE](LICENSE). Third-party libraries and data sources,
+including the Open-Meteo weather data (CC BY 4.0) and the Natural Earth map data, are listed
+in [THIRD_PARTY.md](THIRD_PARTY.md).
