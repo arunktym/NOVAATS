@@ -17,6 +17,8 @@
 #include "PageStatus.h"
 #include "PageMemory.h"
 #include "PageConfig.h"
+#include "PageLog.h"
+#include "DxLog.h"
 #include "PageWiFi.h"
 #include "PageUpdate.h"
 #include "PagePatches.h"
@@ -28,6 +30,7 @@
 #include <AsyncTCP.h>
 #include <ESPAsyncWebServer.h>
 #include <LittleFS.h>
+#include <vector>
 #include <time.h>
 #include <esp_heap_caps.h>
 
@@ -59,6 +62,7 @@ static const String webRadioPage();
 static const String webMemoryPage();
 static const String webConfigPage();
 static const String webWiFiPage();
+static const String webLogPage();
 
 // Apply Config settings on the main task, alongside receiver controls.
 static struct
@@ -232,6 +236,21 @@ void webInit()
     request->send(200, "text/html", webMemoryPage());
   });
   server.on("/memory", HTTP_POST, webSetMemories);
+
+  server.on("/log", HTTP_GET, [] (AsyncWebServerRequest *request) {
+    if(!webIsAuthenticated(request)) return request->requestAuthentication();
+    request->send(200, "text/html", webLogPage());
+  });
+  server.on("/log.csv", HTTP_GET, [] (AsyncWebServerRequest *request) {
+    if(!webIsAuthenticated(request)) return request->requestAuthentication();
+    if(!LittleFS.exists(DXLOG_PATH)) return request->send(200, "text/csv", "utc,frequency,unit,mode,band,rssi_dbuv,snr_db,station\n");
+    request->send(LittleFS, DXLOG_PATH, "text/csv");
+  });
+  server.on("/log/clear", HTTP_POST, [] (AsyncWebServerRequest *request) {
+    if(!webIsAuthenticated(request)) return request->requestAuthentication();
+    dxLogClear();
+    request->redirect("/log");
+  });
 
   server.on("/config", HTTP_ANY, [] (AsyncWebServerRequest *request) {
     if(!webIsAuthenticated(request)) return request->requestAuthentication();
@@ -796,6 +815,46 @@ static void webConfigOptions(String &out, const char *const *labels, int count, 
       {"value", String(index)}, {"selected", index==selected? "SELECTED" : ""}, {"label", labels[index]}
     });
   }
+}
+
+// Render the CSV log as a table, newest first
+static const String webLogPage()
+{
+  return webPage(pageLog, pageLogTitle, {
+    {"title", pageLogTitle}, {"count", String(dxLogCount())}
+  }, {
+    {"navigation", [](String &out) { webNavigation(out, "/log"); }},
+    {"rows", [](String &out) {
+      fs::File file = LittleFS.open(DXLOG_PATH, "r");
+      if(!file) return;
+      String line = file.readStringUntil('\n'); // header
+      std::vector<String> lines;
+      while(file.available())
+      {
+        line = file.readStringUntil('\n');
+        if(line.length()) lines.push_back(line);
+      }
+      file.close();
+      for(int i=lines.size()-1 ; i>=0 ; i--)
+      {
+        // Split on commas outside quotes
+        String fields[8];
+        int n = 0; bool quoted = false; String cur;
+        for(size_t k=0 ; k<lines[i].length() && n<8 ; k++)
+        {
+          char c = lines[i][k];
+          if(c == '"') { quoted = !quoted; continue; }
+          if(c == ',' && !quoted) { fields[n++] = cur; cur = ""; continue; }
+          cur += c;
+        }
+        if(n<8) fields[n++] = cur;
+        pageAppend(out, R"HTML(<TR><TD>{{utc}}</TD><TD>{{freq}} {{unit}}</TD><TD>{{mode}}</TD><TD>{{band}}</TD><TD>{{rssi}}</TD><TD>{{snr}}</TD><TD>{{station}}</TD></TR>)HTML", {
+          {"utc", fields[0]}, {"freq", fields[1]}, {"unit", fields[2]}, {"mode", fields[3]},
+          {"band", fields[4]}, {"rssi", fields[5]}, {"snr", fields[6]}, {"station", fields[7]}
+        });
+      }
+    }}
+  });
 }
 
 const String webConfigPage()

@@ -6,6 +6,7 @@
 #include "BleMode.h"
 #include "Draw.h"
 #include "Screens.h"
+#include "OnAir.h"
 
 //
 // Draw preferences write indicator
@@ -455,6 +456,11 @@ void drawScreen()
   if(currentCmd==CMD_TOUR)
   {
     drawTour();
+    return;
+  }
+  if(currentCmd==CMD_ONAIR)
+  {
+    drawOnAir();
     return;
   }
 

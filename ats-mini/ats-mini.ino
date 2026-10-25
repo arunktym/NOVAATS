@@ -845,7 +845,7 @@ void loop()
   if((currentTime - elapsedCommand) > ELAPSED_COMMAND)
   {
     if(currentCmd != CMD_NONE && currentCmd != CMD_SEEK && currentCmd != CMD_SCAN && currentCmd != CMD_MEMORY &&
-       currentCmd != CMD_TOUR &&
+       currentCmd != CMD_TOUR && currentCmd != CMD_ONAIR &&
        !(regionSetupPending && (currentCmd == CMD_REGION || currentCmd == CMD_PRESETS)))
     {
       currentCmd = CMD_NONE;

@@ -14,8 +14,13 @@
 #include "Presets.h"
 #include "AutoStore.h"
 #include "Screens.h"
+#include "DxLog.h"
+#include "OnAir.h"
 
 #include <time.h>
+
+static void setBandwidth();
+static inline int wrap_range(int v, int enc, int vMin, int vMax);
 
 //
 // Bands Menu
@@ -93,13 +98,16 @@ Band *getCurrentBand() { return(&bands[bandIdx]); }
 #define MENU_SEEK         5
 #define MENU_SCAN         6
 #define MENU_AUTOSTORE    7
-#define MENU_MEMORY       8
-#define MENU_SQUELCH      9
-#define MENU_BW          10
-#define MENU_AGC_ATT     11
-#define MENU_AVC         12
-#define MENU_SOFTMUTE    13
-#define MENU_SETTINGS    14
+#define MENU_ONAIR        8
+#define MENU_LOGIT        9
+#define MENU_MEMORY      10
+#define MENU_SOUND       11
+#define MENU_SQUELCH     12
+#define MENU_BW          13
+#define MENU_AGC_ATT     14
+#define MENU_AVC         15
+#define MENU_SOFTMUTE    16
+#define MENU_SETTINGS    17
 
 int8_t menuIdx = MENU_VOLUME;
 
@@ -113,7 +121,10 @@ static const char *menu[] =
   "Seek",
   "Scan",
   "Auto Store",
+  "On Air",
+  "Log It",
   "Memory",
+  "Sound",
   "Squelch",
   "Bandwidth",
   "AGC/ATTN",
@@ -306,6 +317,70 @@ static bool settingsItemVisible(int idx)
       return(false);
   }
   return(true);
+}
+
+//
+// Sound profiles: bundle bandwidth, AVC, soft mute and FM stereo into presets
+//
+uint8_t soundIdx = 0;
+const char *const soundDesc[] = { "Normal", "Music", "Voice", "DX", "Night" };
+int getTotalSoundProfiles() { return(ITEM_COUNT(soundDesc)); }
+
+struct SoundProfile
+{
+  int8_t fmBw;    // index into fmBandwidths
+  uint8_t stereo; // FM_STEREO_*
+  int8_t amBw;    // index into amBandwidths
+  int8_t amAvc;   // 12..90
+  int8_t amSm;    // 0..32
+  int8_t ssbBw;   // index into ssbBandwidths
+  int8_t ssbAvc;
+  int8_t ssbSm;
+};
+
+static const SoundProfile soundProfiles[] =
+{
+  //  fmBw stereo          amBw avc sm  ssbBw avc sm
+  {   0, FM_STEREO_AUTO,    3,  48,  4,   3,  48,  4 },  // Normal: factory defaults
+  {   0, FM_STEREO_AUTO,    6,  48,  0,   5,  48,  0 },  // Music: widest filters, no soft mute
+  {   2, FM_STEREO_MONO,    4,  40,  8,   3,  40,  8 },  // Voice: mid-width, tamer AVC, mono FM
+  {   4, FM_STEREO_MONO,    1,  90,  0,   2,  90,  0 },  // DX: narrow filters, maximum gain
+  {   3, FM_STEREO_MONO,    2,  30,  16,  3,  30,  16 }, // Night: narrow, gentle, quiet
+};
+
+void applySoundProfile(bool save)
+{
+  const SoundProfile &p = soundProfiles[soundIdx];
+
+  switch(currentMode)
+  {
+    case FM:
+      bands[bandIdx].bandwidthIdx = p.fmBw;
+      fmStereoIdx = p.stereo;
+      applyFmStereo();
+      break;
+    case AM:
+      bands[bandIdx].bandwidthIdx = p.amBw;
+      AmAvcIdx = p.amAvc;
+      AmSoftMuteIdx = p.amSm;
+      break;
+    default:
+      bands[bandIdx].bandwidthIdx = p.ssbBw;
+      SsbAvcIdx = p.ssbAvc;
+      SsbSoftMuteIdx = p.ssbSm;
+      break;
+  }
+
+  setBandwidth();
+  doAvc(0);
+  doSoftMute(0);
+  if(save) prefsRequestSave(SAVE_SETTINGS | SAVE_CUR_BAND);
+}
+
+static void doSound(int16_t enc)
+{
+  soundIdx = wrap_range(soundIdx, enc, 0, LAST_ITEM(soundDesc));
+  applySoundProfile();
 }
 
 // Move idx by steps through the visible items of a list, wrapping around
@@ -1492,6 +1567,25 @@ static void clickMenu(int cmd, bool shortPress)
     case MENU_AUTOSTORE:
       clickAutoStore();
       break;
+
+    case MENU_SOUND:
+      currentCmd = CMD_SOUND;
+      break;
+
+    case MENU_ONAIR:
+      onAirCollect();
+      currentCmd = CMD_ONAIR;
+      break;
+
+    case MENU_LOGIT:
+      if(dxLogAdd())
+      {
+        char text[32];
+        sprintf(text, "%d entries in log", dxLogCount());
+        statusShow("Logged", text);
+      }
+      else statusShow("Log It", "Log full or not writable");
+      break;
   }
 }
 
@@ -1590,6 +1684,8 @@ bool doSideBar(uint16_t cmd, int16_t enc, int16_t enca)
     case CMD_REGION:     doRegion(scrollDirection * enc);break;
     case CMD_PRESETS:    doPresets(scrollDirection * enc);break;
     case CMD_CLOCKMODE:  doClockMode(scrollDirection * enc);break;
+    case CMD_SOUND:      doSound(scrollDirection * enc);break;
+    case CMD_ONAIR:      onAirScroll(scrollDirection * enc);break;
     case CMD_MENUSTYLE:  doMenuStyle(enc);break;
     case CMD_TUNEACCEL:  doTuneAccel(enc);break;
     case CMD_BATTERY:    doBattery(enc);break;
@@ -1648,6 +1744,15 @@ bool clickHandler(uint16_t cmd, bool shortPress)
     case CMD_REGION:   clickRegion(shortPress);break;
     case CMD_PRESETS:  clickPresets(shortPress);break;
     case CMD_TOUR:     clickTour(shortPress);break;
+    case CMD_ONAIR:
+      if(onAirTune())
+      {
+        clearStationInfo();
+        identifyFrequency(currentFrequency);
+        prefsRequestSave(SAVE_CUR_BAND);
+      }
+      currentCmd = CMD_NONE;
+      break;
     default:           return(false);
   }
 
@@ -2467,6 +2572,24 @@ static void drawMenuStyle(int x, int y, int sx)
   spr.drawString(simpleMenu ? "Simple" : "Full", 40+x+(sx/2), 60+y, FONT_LARGE);
 }
 
+static void drawSound(int x, int y, int sx)
+{
+  drawCommon(menu[MENU_SOUND], x, y, sx, true);
+  int count = ITEM_COUNT(soundDesc);
+  for(int i=-2 ; i<3 ; i++)
+  {
+    int idx = (soundIdx + count + i) % count;
+    if(i==0) {
+      drawZoomedMenu(soundDesc[idx]);
+      spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
+    } else {
+      spr.setTextColor(TH.menu_item);
+    }
+    spr.setTextDatum(MC_DATUM);
+    spr.drawString(soundDesc[idx], 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
+  }
+}
+
 static void drawClockMode(int x, int y, int sx)
 {
   drawCommon(settings[MENU_CLOCK], x, y, sx, true);
@@ -2602,6 +2725,91 @@ static void drawInfo(int x, int y, int sx)
 }
 
 //
+// Show the current value of the highlighted menu item in the status area
+//
+bool drawMenuValueHint(int x, int y)
+{
+  char text[40] = "";
+  const char *v = nullptr;
+
+  if(currentCmd == CMD_MENU)
+  {
+    switch(menuIdx)
+    {
+      case MENU_MODE:     v = bandModeDesc[currentMode]; break;
+      case MENU_BAND:     v = bands[bandIdx].bandName; break;
+      case MENU_VOLUME:   sprintf(text, "%d", volume); break;
+      case MENU_VFO:      sprintf(text, "VFO %c active", 'A' + vfoIdx); break;
+      case MENU_STEP:     v = getCurrentStep()->desc; break;
+      case MENU_SEEK:     v = seekMode()==SEEK_SCHEDULE? "Schedule mode" : "Rotate to seek up/down"; break;
+      case MENU_SCAN:     v = "Plot signal around the frequency"; break;
+      case MENU_AUTOSTORE: v = "Fill memories from this band"; break;
+      case MENU_ONAIR:    v = "Stations broadcasting now"; break;
+      case MENU_LOGIT:    sprintf(text, "Save to DX log (%d entries)", dxLogCount()); break;
+      case MENU_MEMORY:
+      {
+        int used = 0;
+        for(int i=0 ; i<getTotalMemories() ; i++) if(getMemory(i).freq) used++;
+        sprintf(text, "%d of %d slots used", used, getTotalMemories());
+        break;
+      }
+      case MENU_SOUND:    v = soundDesc[soundIdx]; break;
+      case MENU_SQUELCH:  v = currentSquelch[currentMode]? "On" : "Off"; break;
+      case MENU_BW:       v = getCurrentBandwidth()->desc; break;
+      case MENU_AGC_ATT:  if(!agcNdx && !agcIdx) v = "AGC on"; else sprintf(text, "Attenuator %d", agcNdx); break;
+      case MENU_AVC:      if(currentMode==FM) v = "n/a in FM"; else sprintf(text, "%d dB", isSSB()? SsbAvcIdx : AmAvcIdx); break;
+      case MENU_SOFTMUTE: if(currentMode==FM) v = "n/a in FM"; else sprintf(text, "%d", isSSB()? SsbSoftMuteIdx : AmSoftMuteIdx); break;
+      case MENU_SETTINGS: sprintf(text, "Region: %s", regions[regionIdx].name); break;
+    }
+  }
+  else if(currentCmd == CMD_SETTINGS)
+  {
+    switch(settingsIdx)
+    {
+      case MENU_REGION:     v = regions[regionIdx].name; break;
+      case MENU_PRESETS:    sprintf(text, "%d city lists", presetVisibleCount()); break;
+      case MENU_MENUSTYLE:  v = simpleMenu? "Simple" : "Full"; break;
+      case MENU_BRIGHTNESS: sprintf(text, "%d", currentBrt); break;
+      case MENU_DATETIME:   v = clockAvailable()? clockGet() : "Clock not set"; break;
+      case MENU_UTCOFFSET:  v = getCurrentUTCOffsetName(); break;
+      case MENU_CLOCK:      v = clockModeDesc[clockModeIdx]; break;
+      case MENU_SLEEP:      if(currentSleep) sprintf(text, "%d s", currentSleep); else v = "Off"; break;
+      case MENU_SLEEPMODE:  v = sleepModeDesc[sleepModeIdx]; break;
+      case MENU_OFFTIMER:   if(offTimerMinutes) sprintf(text, "%d min", offTimerMinutes); else v = "Off"; break;
+      case MENU_THEME:      v = TH.name; break;
+      case MENU_UI:         v = uiLayoutDesc[uiLayoutIdx]; break;
+      case MENU_INVERT:     v = displayInvert? "On" : "Off"; break;
+      case MENU_ZOOM:       v = zoomMenu? "On" : "Off"; break;
+      case MENU_SCROLL:     v = scrollDirection>0? "Normal" : "Reversed"; break;
+      case MENU_TUNEACCEL:  v = tuneAccel? "On" : "Off"; break;
+      case MENU_BATTERY:    v = battPercent? "Percent" : "Voltage"; break;
+      case MENU_RDS:        v = rdsMode[rdsModeIdx].desc; break;
+      case MENU_FM_STEREO:  v = fmStereoDesc[fmStereoIdx]; break;
+      case MENU_FM_REGION:  v = fmRegions[FmRegionIdx].desc; break;
+      case MENU_CALIBRATION: v = isSSB()? "SSB offset" : "SSB modes only"; break;
+      case MENU_DSP_PATCHES: v = "AM/SSB patch set"; break;
+      case MENU_LOADEIBI:   v = eibiAvailable()? "Schedule loaded" : "Not loaded (needs Wi-Fi)"; break;
+      case MENU_UPDATEFW:   v = "Check or install over Wi-Fi"; break;
+      case MENU_USBMODE:    v = usbModeDesc[usbModeIdx]; break;
+      case MENU_TCPMODE:    v = tcpModeDesc[tcpModeIdx]; break;
+      case MENU_BLEMODE:    v = bleModeDesc[bleModeIdx]; break;
+      case MENU_WIFIMODE:   v = wifiModeDesc[wifiModeIdx]; break;
+      case MENU_TOUR:       v = "How to use NOVAATS"; break;
+      case MENU_ABOUT:      v = getVersion(true); break;
+    }
+  }
+  else return(false);
+
+  if(!v) v = text;
+  if(!*v) return(false);
+
+  spr.setTextDatum(TC_DATUM);
+  spr.setTextColor(TH.text_muted);
+  spr.drawString(v, x, y + 8, FONT_SMALL);
+  return(true);
+}
+
+//
 // Draw side bar (menu or information)
 //
 void drawSideBar(uint16_t cmd, int x, int y, int sx)
@@ -2622,6 +2830,7 @@ void drawSideBar(uint16_t cmd, int x, int y, int sx)
     case CMD_REGION:     drawRegion(x, y, sx);     break;
     case CMD_PRESETS:    drawPresets(x, y, sx);    break;
     case CMD_CLOCKMODE:  drawClockMode(x, y, sx);  break;
+    case CMD_SOUND:      drawSound(x, y, sx);      break;
     case CMD_MENUSTYLE:  drawMenuStyle(x, y, sx);  break;
     case CMD_TUNEACCEL:  drawToggle(MENU_TUNEACCEL, tuneAccel, x, y, sx); break;
     case CMD_BATTERY:    drawToggle(MENU_BATTERY, battPercent, x, y, sx); break;

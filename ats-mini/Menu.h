@@ -29,7 +29,9 @@
 #define CMD_SEEK       0x1A00 // |
 #define CMD_SCAN       0x1B00 // |
 #define CMD_SQUELCH    0x1C00 // |
-#define CMD_AUTOSTORE  0x1D00 //-+
+#define CMD_AUTOSTORE  0x1D00 // |
+#define CMD_SOUND      0x1E00 // |
+#define CMD_ONAIR      0x1F00 //-+
 #define CMD_SETTINGS   0x2000 //-SETTINGS MODE starts here
 #define CMD_BRT        0x2100 // |
 #define CMD_CAL        0x2200 // |
@@ -158,6 +160,10 @@ bool currentUTCOffsetIsDST();
 const char *getCurrentUTCOffsetName();
 void startTour();
 void applyDisplayInvert();
+bool drawMenuValueHint(int x, int y);
+extern uint8_t soundIdx;
+extern const char *const soundDesc[];
+void applySoundProfile(bool save = true);
 int getTotalUTCOffsets();
 
 void doSoftMute(int16_t enc);

@@ -213,6 +213,7 @@ void prefsSave(uint32_t items)
     prefs.putBool("TuneAccel",    tuneAccel);      // Tuning acceleration
     prefs.putBool("Invert",       displayInvert);  // Inverted display
     prefs.putBool("BattPercent",  battPercent);    // Battery percentage
+    prefs.putUChar("Sound",       soundIdx);       // Sound profile
     prefs.putUChar("RDSMode",     rdsModeIdx);     // RDS mode
     prefs.putUChar("SleepMode",   sleepModeIdx);   // Sleep mode
     prefs.putUChar("ZoomMenu",    zoomMenu);       // TRUE: Zoom menu
@@ -304,6 +305,7 @@ bool prefsLoad(uint32_t items)
     tuneAccel      = prefs.getBool("TuneAccel", tuneAccel);     // Tuning acceleration
     displayInvert  = prefs.getBool("Invert", displayInvert);    // Inverted display
     battPercent    = prefs.getBool("BattPercent", battPercent); // Battery percentage
+    soundIdx       = prefs.getUChar("Sound", soundIdx);         // Sound profile
     rdsModeIdx     = prefs.getUChar("RDSMode", rdsModeIdx);     // RDS mode
     sleepModeIdx   = prefs.getUChar("SleepMode", sleepModeIdx); // Sleep mode
     zoomMenu       = prefs.getUChar("ZoomMenu", zoomMenu);      // TRUE: Zoom menu

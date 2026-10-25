@@ -4,6 +4,7 @@
 #include "Menu.h"
 #include "Memories.h"
 #include "EIBI.h"
+#include <time.h>
 
 // CB frequency range in Hz
 #define MIN_CB_FREQUENCY 26060000
@@ -341,6 +342,33 @@ static const char *findScheduleByFreq(uint16_t freq, bool periodic)
   return(entry? entry->name : 0);
 }
 
+//
+// International Beacon Project: 18 beacons share five frequencies, each
+// transmitting for 10 seconds in a fixed order every three minutes.
+//
+static const char *const ibpBeacons[18] =
+{
+  "4U1UN NY", "VE8AT Can", "W6WX Cal", "KH6RS Haw", "ZL6B NZ", "VK6RBP WA",
+  "JA2IGY Jp", "RR9O Rus", "VR2B HK", "4S7B SriL", "ZS6DN SA", "5Z4B Ken",
+  "4X6TU Isr", "OH2B Fin", "CS3B Mad", "LU4AA Arg", "OA4B Peru", "YV5B Ven",
+};
+static const uint32_t ibpFrequencies[5] = { 14100000, 18110000, 21150000, 24930000, 28200000 };
+
+static const char *findIbpBeacon(uint32_t freq)
+{
+  static char buf[32];
+  for(int band=0 ; band<5 ; band++)
+    if(ibpFrequencies[band] == freq)
+    {
+      if(!clockAvailable()) return("IBP beacons");
+      int slot = (time(NULL) % 180) / 10;
+      int beacon = (slot - band + 18) % 18;
+      snprintf(buf, sizeof(buf), "IBP: %s", ibpBeacons[beacon]);
+      return(buf);
+    }
+  return(0);
+}
+
 bool identifyFrequency(uint32_t freq, bool periodic)
 {
   const char *name;
@@ -349,6 +377,15 @@ bool identifyFrequency(uint32_t freq, bool periodic)
 
   // RDS has priority on FM
   if(currentMode==FM) return(false);
+
+  // Beacon names change every 10 seconds, so check them on every call
+  name = findIbpBeacon(freq);
+  if(name)
+  {
+    last_freq = freq;
+    name_found = true;
+    return(showStationName(name));
+  }
 
   // Do not try to look up static names more than once for the same freq
   if(periodic && last_freq==freq && name_found) return(false);

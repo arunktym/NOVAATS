@@ -213,7 +213,7 @@ void drawLayoutSmeter()
   {
     drawScanGraphs(currentFrequency);
   }
-  else if(!drawStatus(STATUS_OFFSET_X, STATUS_OFFSET_Y))
+  else if(!drawStatus(STATUS_OFFSET_X, STATUS_OFFSET_Y) && !(!zoomMenu && drawMenuValueHint(STATUS_OFFSET_X, STATUS_OFFSET_Y)))
   {
     // Show radio text if present, else show S & SN meters
     if(*getRadioText() || *getProgramInfo())
