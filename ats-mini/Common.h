@@ -61,6 +61,12 @@ static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px
 #define SLEEP_LOCKED   0 // Lock the encoder
 #define SLEEP_UNLOCKED 1 // Do not lock the encoder
 #define SLEEP_LIGHT    2 // ESP32 light sleep
+#define SLEEP_CLOCK    3 // Show a dimmed clock instead of a blank display
+
+// Clock display modes
+#define CLOCK_LOCAL    0
+#define CLOCK_UTC      1
+#define CLOCK_BOTH     2
 
 #if defined(LILYGO_SI473X)
 
@@ -199,6 +205,11 @@ extern uint16_t currentCmd;
 extern uint16_t currentBrt;
 extern uint16_t currentSleep;
 extern uint8_t sleepModeIdx;
+extern uint8_t clockModeIdx;
+extern bool simpleMenu;
+extern bool tuneAccel;
+extern bool displayInvert;
+extern bool battPercent;
 extern bool zoomMenu;
 extern int8_t scrollDirection;
 extern bool encoderHalfStep;

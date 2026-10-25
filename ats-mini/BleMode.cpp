@@ -138,7 +138,7 @@ bool bleLoop(uint8_t bleMode)
 
   BleHidState input = BLEHid.update();
   if(!input.isPressed) hidPushAndRotate = false;
-  else if(input.rotation && !(sleepOn() && sleepModeIdx == SLEEP_LOCKED))
+  else if(input.rotation && !(sleepOn() && (sleepModeIdx == SLEEP_LOCKED || sleepModeIdx == SLEEP_CLOCK)))
     hidPushAndRotate = true;
   if(input.rotation)
     return handleRotation(input.rotation, input.rotation, input.isPressed);

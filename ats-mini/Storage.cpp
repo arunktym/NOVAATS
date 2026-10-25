@@ -208,6 +208,11 @@ void prefsSave(uint32_t items)
     prefs.putUShort("OffTimer", offTimerMinutes);
     prefs.putUChar("Theme",       themeIdx);       // Color theme
     prefs.putUChar("Region",      regionIdx);      // Region profile
+    prefs.putUChar("ClockMode",   clockModeIdx);   // Clock display mode
+    prefs.putBool("SimpleMenu",   simpleMenu);     // Simple menu style
+    prefs.putBool("TuneAccel",    tuneAccel);      // Tuning acceleration
+    prefs.putBool("Invert",       displayInvert);  // Inverted display
+    prefs.putBool("BattPercent",  battPercent);    // Battery percentage
     prefs.putUChar("RDSMode",     rdsModeIdx);     // RDS mode
     prefs.putUChar("SleepMode",   sleepModeIdx);   // Sleep mode
     prefs.putUChar("ZoomMenu",    zoomMenu);       // TRUE: Zoom menu
@@ -294,6 +299,11 @@ bool prefsLoad(uint32_t items)
     offTimerMinutes = prefs.getUShort("OffTimer", 0);
     themeIdx       = prefs.getUChar("Theme", themeIdx);         // Color theme
     regionIdx      = prefs.getUChar("Region", regionIdx);       // Region profile
+    clockModeIdx   = prefs.getUChar("ClockMode", clockModeIdx); // Clock display mode
+    simpleMenu     = prefs.getBool("SimpleMenu", simpleMenu);   // Simple menu style
+    tuneAccel      = prefs.getBool("TuneAccel", tuneAccel);     // Tuning acceleration
+    displayInvert  = prefs.getBool("Invert", displayInvert);    // Inverted display
+    battPercent    = prefs.getBool("BattPercent", battPercent); // Battery percentage
     rdsModeIdx     = prefs.getUChar("RDSMode", rdsModeIdx);     // RDS mode
     sleepModeIdx   = prefs.getUChar("SleepMode", sleepModeIdx); // Sleep mode
     zoomMenu       = prefs.getUChar("ZoomMenu", zoomMenu);      // TRUE: Zoom menu

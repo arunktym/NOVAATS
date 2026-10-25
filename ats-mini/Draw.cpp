@@ -5,6 +5,7 @@
 #include "Menu.h"
 #include "BleMode.h"
 #include "Draw.h"
+#include "Screens.h"
 
 //
 // Draw preferences write indicator
@@ -445,10 +446,15 @@ void drawScreen()
   // Clear screen buffer
   spr.fillSprite(TH.bg);
 
-  // About screen is a special case
+  // About and tour screens are special cases
   if(currentCmd==CMD_ABOUT)
   {
     drawAbout();
+    return;
+  }
+  if(currentCmd==CMD_TOUR)
+  {
+    drawTour();
     return;
   }
 

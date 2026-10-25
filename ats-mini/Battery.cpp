@@ -112,8 +112,16 @@ bool drawBattery(int x, int y)
     uint16_t color;
     int level;
 
-    // Text representation of the voltage
-    sprintf(voltage, "%.02fV", batteryVolts);
+    // Text representation of the voltage or charge estimate
+    if(battPercent)
+    {
+      // Rough Li-ion discharge curve: 3.30 V empty, 4.15 V full
+      int pct = (int)((batteryVolts - 3.30) / (4.15 - 3.30) * 100.0 + 0.5);
+      pct = pct < 0? 0 : pct > 100? 100 : pct;
+      sprintf(voltage, "%d%%", pct);
+    }
+    else
+      sprintf(voltage, "%.02fV", batteryVolts);
 
     // Battery bar color and width
     switch(batteryState)

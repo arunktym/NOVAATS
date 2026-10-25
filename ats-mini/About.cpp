@@ -8,6 +8,7 @@
 #include <nvs.h>
 #include <nvs_flash.h>
 #include <qrcode.h>
+#include <WiFi.h>
 
 static void displayQRCode(esp_qrcode_handle_t qrcode)
 {
@@ -115,6 +116,21 @@ static void drawAboutSystem(uint8_t arrow)
   char *ip = getWiFiIPAddress();
   sprintf(text, "WiFi MAC: %s%s%s", getMACAddress(), *ip ? ", IP: " : "", *ip ? ip : "");
   spr.drawString(text, 2, 70 + 16 * 4, FONT_SMALL);
+
+  // Audio tap on IO11 (factory-wired on V4B boards): sample the pin while audio plays
+  if(WiFi.getMode() != WIFI_MODE_NULL)
+    sprintf(text, "IO11 audio tap: n/a while Wi-Fi is on");
+  else
+  {
+    int lo = 4095, hi = 0;
+    for(int i=0 ; i<200 ; i++)
+    {
+      int v = analogRead(11);
+      lo = min(lo, v); hi = max(hi, v);
+    }
+    sprintf(text, "IO11 audio tap: %s (p-p %d)", hi - lo > 40 ? "signal found, V4B" : "no signal", hi - lo);
+  }
+  spr.drawString(text, 2, 70 + 16 * 5, FONT_SMALL);
 
   for(int i=0 ; i<8 ; i++)
   {

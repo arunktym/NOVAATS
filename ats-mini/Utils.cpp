@@ -8,6 +8,7 @@
 #include "Button.h"
 #include "Utils.h"
 #include "Region.h"
+#include "Screens.h"
 #include "Menu.h"
 #include "Draw.h"
 
@@ -270,6 +271,15 @@ bool sleepOn(int x)
   if((x==1) && !sleep_on)
   {
     sleep_on = true;
+    if(sleepModeIdx == SLEEP_CLOCK)
+    {
+      // Keep the panel on with a dimmed clock instead of blanking it
+      drawClockScreen(true);
+      ledcWrite(PIN_LCD_BL, max(10, currentBrt / 6));
+      while(pb1.update(digitalRead(ENCODER_PUSH_BUTTON) == LOW).isPressed)
+        delay(100);
+      return(sleep_on);
+    }
     ledcWrite(PIN_LCD_BL, 0);
     spr.fillSprite(TFT_BLACK);
     spr.pushSprite(0, 0);

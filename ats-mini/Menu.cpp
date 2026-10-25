@@ -13,6 +13,7 @@
 #include "Region.h"
 #include "Presets.h"
 #include "AutoStore.h"
+#include "Screens.h"
 
 #include <time.h>
 
@@ -127,28 +128,34 @@ static const char *menu[] =
 
 #define MENU_REGION         0
 #define MENU_PRESETS        1
-#define MENU_BRIGHTNESS     2
-#define MENU_DATETIME       3
-#define MENU_UTCOFFSET      4
-#define MENU_SLEEP          5
-#define MENU_SLEEPMODE      6
-#define MENU_OFFTIMER       7
-#define MENU_THEME          8
-#define MENU_UI             9
-#define MENU_ZOOM          10
-#define MENU_SCROLL        11
-#define MENU_RDS           12
-#define MENU_FM_STEREO     13
-#define MENU_FM_REGION     14
-#define MENU_CALIBRATION   15
-#define MENU_DSP_PATCHES   16
-#define MENU_LOADEIBI      17
-#define MENU_UPDATEFW      18
-#define MENU_USBMODE       19
-#define MENU_TCPMODE       20
-#define MENU_BLEMODE       21
-#define MENU_WIFIMODE      22
-#define MENU_ABOUT         23
+#define MENU_MENUSTYLE      2
+#define MENU_BRIGHTNESS     3
+#define MENU_DATETIME       4
+#define MENU_UTCOFFSET      5
+#define MENU_CLOCK          6
+#define MENU_SLEEP          7
+#define MENU_SLEEPMODE      8
+#define MENU_OFFTIMER       9
+#define MENU_THEME         10
+#define MENU_UI            11
+#define MENU_INVERT        12
+#define MENU_ZOOM          13
+#define MENU_SCROLL        14
+#define MENU_TUNEACCEL     15
+#define MENU_BATTERY       16
+#define MENU_RDS           17
+#define MENU_FM_STEREO     18
+#define MENU_FM_REGION     19
+#define MENU_CALIBRATION   20
+#define MENU_DSP_PATCHES   21
+#define MENU_LOADEIBI      22
+#define MENU_UPDATEFW      23
+#define MENU_USBMODE       24
+#define MENU_TCPMODE       25
+#define MENU_BLEMODE       26
+#define MENU_WIFIMODE      27
+#define MENU_TOUR          28
+#define MENU_ABOUT         29
 
 
 static uint8_t updateFwIdx = 0;
@@ -160,16 +167,21 @@ static const char *settings[] =
 {
   "Region",
   "Stations",
+  "Menu Style",
   "Brightness",
   "Date/Time",
   "UTC Offset",
+  "Clock",
   "Sleep Timer",
   "Sleep Mode",
   "Off Timer",
   "Theme",
   "UI Layout",
+  "Invert",
   "Zoom Menu",
   "Scroll Dir.",
+  "Tune Accel",
+  "Battery",
   "RDS",
   "FM Stereo",
   "FM Region",
@@ -181,6 +193,7 @@ static const char *settings[] =
   "TCP Port",
   "Bluetooth",
   "Wi-Fi",
+  "Quick Tour",
   "About",
 };
 
@@ -255,7 +268,81 @@ int getTotalRDSModes() { return(ITEM_COUNT(rdsMode)); }
 
 uint8_t sleepModeIdx = SLEEP_LOCKED;
 const char *const sleepModeDesc[] =
-{ "Locked", "Unlocked", "CPU Sleep" };
+{ "Locked", "Unlocked", "CPU Sleep", "Clock" };
+
+//
+// Clock display, menu style and other NOVAATS options
+//
+
+uint8_t clockModeIdx = CLOCK_LOCAL;
+const char *const clockModeDesc[] = { "Local", "UTC", "Local+UTC" };
+int getTotalClockModes() { return(ITEM_COUNT(clockModeDesc)); }
+
+bool simpleMenu = false;      // Hide expert menu items
+bool tuneAccel = true;        // Speed up tuning when the knob is turned fast
+bool displayInvert = false;   // Invert display colours
+bool battPercent = false;     // Show battery charge as a percentage
+
+// Items hidden in the Simple menu style
+static bool menuItemVisible(int idx)
+{
+  if(!simpleMenu) return(true);
+  switch(idx)
+  {
+    case MENU_VFO: case MENU_SQUELCH: case MENU_BW: case MENU_AGC_ATT:
+    case MENU_AVC: case MENU_SOFTMUTE:
+      return(false);
+  }
+  return(true);
+}
+
+static bool settingsItemVisible(int idx)
+{
+  if(!simpleMenu) return(true);
+  switch(idx)
+  {
+    case MENU_CALIBRATION: case MENU_DSP_PATCHES: case MENU_USBMODE: case MENU_TCPMODE:
+    case MENU_SCROLL: case MENU_FM_STEREO: case MENU_TUNEACCEL: case MENU_INVERT:
+      return(false);
+  }
+  return(true);
+}
+
+// Move idx by steps through the visible items of a list, wrapping around
+static int menuNeighbor(int idx, int steps, int count, bool (*visible)(int))
+{
+  int dir = steps<0? -1 : 1;
+  for(steps = abs(steps) ; steps>0 ; steps--)
+    do idx = (idx + dir + count) % count; while(!visible(idx));
+  return(idx);
+}
+
+// Draw a scrolling list with the current item highlighted in the middle
+static void drawVisibleList(const char *const *items, int count, int current, bool (*visible)(int), int x, int y, int sx)
+{
+  for(int i=-2 ; i<3 ; i++)
+  {
+    int idx = i? menuNeighbor(current, i, count, visible) : current;
+    if(i==0) {
+      drawZoomedMenu(items[idx]);
+      spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
+    } else {
+      spr.setTextColor(TH.menu_item);
+    }
+    spr.setTextDatum(MC_DATUM);
+    spr.drawString(items[idx], 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
+  }
+
+  // Scroll position indicator on the right edge
+  int total = 0, pos = 0;
+  for(int i=0 ; i<count ; i++) if(visible(i)) { if(i<current) pos++; total++; }
+  if(total>5)
+  {
+    int h = 80, bar = max(6, h / total);
+    int top = 26 + y + (h - bar) * pos / (total - 1);
+    spr.fillRoundRect(72+x+sx, top, 3, bar, 1, TH.menu_border);
+  }
+}
 
 int getTotalSleepModes() { return(ITEM_COUNT(sleepModeDesc)); }
 
@@ -326,6 +413,20 @@ int8_t getCurrentUTCOffset()
   if(zone.dst && clockAvailable() && dstActive(zone.dst, time(NULL), zone.offset))
     return(zone.offset + 4);
   return(zone.offset);
+}
+
+// Zone name for display: the part of "AEST/AEDT" that applies right now
+const char *getCurrentUTCOffsetName()
+{
+  static char name[12];
+  const char *desc = utcOffsets[utcOffsetIdx].desc;
+  const char *slash = strchr(desc, '/');
+  if(!slash) return(desc);
+  if(currentUTCOffsetIsDST()) return(slash + 1);
+  size_t n = min((size_t)(slash - desc), sizeof(name) - 1);
+  memcpy(name, desc, n);
+  name[n] = 0;
+  return(name);
 }
 
 bool currentUTCOffsetIsDST()
@@ -774,11 +875,8 @@ static void clickRegion(bool shortPress)
     currentCmd = CMD_PRESETS;
     statusShow("Load city stations?", "Click to confirm", 0);
   }
-  else
-  {
-    regionSetupPending = false;
-    currentCmd = CMD_NONE;
-  }
+  else if(regionSetupPending) startTour();
+  else currentCmd = CMD_NONE;
 }
 
 // During the first-boot setup the list starts with a "Skip" entry
@@ -805,15 +903,12 @@ static void clickPresets(bool shortPress)
   char text[32];
   int n = presetMenuIdx;
 
-  if(regionSetupPending)
+  bool setup = regionSetupPending;
+  if(setup && !n--)
   {
-    regionSetupPending = false;
-    if(!n--)
-    {
-      statusShow("Setup complete", "Menu->Settings->Stations", 3000);
-      currentCmd = CMD_NONE;
-      return;
-    }
+    statusShow(nullptr);
+    startTour();
+    return;
   }
 
   if(presetVisibleCount())
@@ -823,7 +918,9 @@ static void clickPresets(bool shortPress)
     sprintf(text, "%d stations saved", count);
     statusShow(presetCities[city].name, text, 3000);
   }
-  currentCmd = CMD_NONE;
+
+  if(setup) startTour();
+  else currentCmd = CMD_NONE;
 }
 
 static void clickAutoStore()
@@ -1045,6 +1142,64 @@ static void doScrollDir(int16_t enc)
 {
   scrollDirection = (scrollDirection == 1) ? -1 : 1;
   prefsRequestSave(SAVE_SETTINGS);
+}
+
+static void doClockMode(int16_t enc)
+{
+  clockModeIdx = wrap_range(clockModeIdx, enc, 0, LAST_ITEM(clockModeDesc));
+  prefsRequestSave(SAVE_SETTINGS);
+}
+
+static void doMenuStyle(int16_t enc)
+{
+  simpleMenu = !simpleMenu;
+  prefsRequestSave(SAVE_SETTINGS);
+}
+
+static void doTuneAccel(int16_t enc)
+{
+  tuneAccel = !tuneAccel;
+  prefsRequestSave(SAVE_SETTINGS);
+}
+
+static void doBattery(int16_t enc)
+{
+  battPercent = !battPercent;
+  prefsRequestSave(SAVE_SETTINGS);
+}
+
+void applyDisplayInvert()
+{
+  tft.invertDisplay(displayInvert);
+}
+
+static void doInvert(int16_t enc)
+{
+  displayInvert = !displayInvert;
+  applyDisplayInvert();
+  prefsRequestSave(SAVE_SETTINGS);
+}
+
+void startTour()
+{
+  tourPage = 0;
+  currentCmd = CMD_TOUR;
+}
+
+static void doTour(int16_t enc)
+{
+  tourPage = clamp_range(tourPage, enc, 0, TOUR_PAGES - 1);
+}
+
+static void clickTour(bool shortPress)
+{
+  if(tourPage + 1 < TOUR_PAGES) { tourPage++; return; }
+  if(regionSetupPending)
+  {
+    regionSetupPending = false;
+    statusShow("Setup complete", "Enjoy your NOVAATS", 3000);
+  }
+  currentCmd = CMD_NONE;
 }
 
 uint8_t doAbout(int16_t enc)
@@ -1288,7 +1443,7 @@ void doBandwidth(int16_t enc)
 
 static void doMenu(int16_t enc)
 {
-  menuIdx = wrap_range(menuIdx, enc, 0, LAST_ITEM(menu));
+  menuIdx = menuNeighbor(menuIdx, enc, ITEM_COUNT(menu), menuItemVisible);
 }
 
 static void clickMenu(int cmd, bool shortPress)
@@ -1342,7 +1497,7 @@ static void clickMenu(int cmd, bool shortPress)
 
 static void doSettings(int16_t enc)
 {
-  settingsIdx = wrap_range(settingsIdx, enc, 0, LAST_ITEM(settings));
+  settingsIdx = menuNeighbor(settingsIdx, enc, ITEM_COUNT(settings), settingsItemVisible);
 }
 
 static void clickSettings(int cmd, bool shortPress)
@@ -1360,6 +1515,12 @@ static void clickSettings(int cmd, bool shortPress)
       presetMenuIdx = 0;
       currentCmd = CMD_PRESETS;
       break;
+    case MENU_MENUSTYLE:  currentCmd = CMD_MENUSTYLE; break;
+    case MENU_CLOCK:      currentCmd = CMD_CLOCKMODE; break;
+    case MENU_TUNEACCEL:  currentCmd = CMD_TUNEACCEL; break;
+    case MENU_BATTERY:    currentCmd = CMD_BATTERY; break;
+    case MENU_INVERT:     currentCmd = CMD_INVERT; break;
+    case MENU_TOUR:       startTour(); break;
     case MENU_BRIGHTNESS: currentCmd = CMD_BRT; break;
     case MENU_CALIBRATION:
       if(isSSB()) currentCmd = CMD_CAL;
@@ -1428,6 +1589,12 @@ bool doSideBar(uint16_t cmd, int16_t enc, int16_t enca)
     case CMD_THEME:      doTheme(scrollDirection * enc);break;
     case CMD_REGION:     doRegion(scrollDirection * enc);break;
     case CMD_PRESETS:    doPresets(scrollDirection * enc);break;
+    case CMD_CLOCKMODE:  doClockMode(scrollDirection * enc);break;
+    case CMD_MENUSTYLE:  doMenuStyle(enc);break;
+    case CMD_TUNEACCEL:  doTuneAccel(enc);break;
+    case CMD_BATTERY:    doBattery(enc);break;
+    case CMD_INVERT:     doInvert(enc);break;
+    case CMD_TOUR:       doTour(scrollDirection * enc);break;
     case CMD_UI:         doUILayout(scrollDirection * enc);break;
     case CMD_RDS:        doRDSMode(scrollDirection * enc);break;
     case CMD_MEMORY:     doMemory(scrollDirection * enca);break;
@@ -1480,6 +1647,7 @@ bool clickHandler(uint16_t cmd, bool shortPress)
     case CMD_DATETIME: clickDateTime(shortPress);break;
     case CMD_REGION:   clickRegion(shortPress);break;
     case CMD_PRESETS:  clickPresets(shortPress);break;
+    case CMD_TOUR:     clickTour(shortPress);break;
     default:           return(false);
   }
 
@@ -1558,18 +1726,8 @@ static void drawMenu(int x, int y, int sx)
   spr.setTextColor(TH.menu_item);
   spr.fillRoundRect(6+x, 24+y+(2*16), 66+sx, 16, 2, TH.menu_hl_bg);
 
-  int count = ITEM_COUNT(menu);
-  for(int i=-2 ; i<3 ; i++)
-  {
-    if(i==0) {
-      drawZoomedMenu(menu[abs((menuIdx+count+i)%count)]);
-      spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
-    } else {
-      spr.setTextColor(TH.menu_item);
-    }
-    spr.setTextDatum(MC_DATUM);
-    spr.drawString(menu[abs((menuIdx+count+i)%count)], 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
-  }
+  if(!menuItemVisible(menuIdx)) menuIdx = menuNeighbor(menuIdx, 1, ITEM_COUNT(menu), menuItemVisible);
+  drawVisibleList(menu, ITEM_COUNT(menu), menuIdx, menuItemVisible, x, y, sx);
 }
 
 static void drawSettings(int x, int y, int sx)
@@ -1586,19 +1744,8 @@ static void drawSettings(int x, int y, int sx)
   spr.setTextColor(TH.menu_item);
   spr.fillRoundRect(6+x, 24+y+(2*16), 66+sx, 16, 2, TH.menu_hl_bg);
 
-  int count = ITEM_COUNT(settings);
-  for(int i=-2 ; i<3 ; i++)
-  {
-    if(i==0) {
-      drawZoomedMenu(settings[abs((settingsIdx+count+i)%count)]);
-      spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
-    } else {
-      spr.setTextColor(TH.menu_item);
-    }
-
-    spr.setTextDatum(MC_DATUM);
-    spr.drawString(settings[abs((settingsIdx+count+i)%count)], 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
-  }
+  if(!settingsItemVisible(settingsIdx)) settingsIdx = menuNeighbor(settingsIdx, 1, ITEM_COUNT(settings), settingsItemVisible);
+  drawVisibleList(settings, ITEM_COUNT(settings), settingsIdx, settingsItemVisible, x, y, sx);
 }
 
 static void drawMode(int x, int y, int sx)
@@ -2302,6 +2449,42 @@ static void drawZoom(int x, int y, int sx)
   spr.drawString(zoomMenu ? "On" : "Off", 40+x+(sx/2), 60+y, FONT_LARGE);
 }
 
+static void drawToggle(int item, bool on, int x, int y, int sx)
+{
+  drawCommon(settings[item], x, y, sx);
+  drawZoomedMenu(settings[item]);
+  spr.setTextDatum(MC_DATUM);
+  spr.setTextColor(TH.menu_param);
+  spr.drawString(on ? "On" : "Off", 40+x+(sx/2), 60+y, FONT_LARGE);
+}
+
+static void drawMenuStyle(int x, int y, int sx)
+{
+  drawCommon(settings[MENU_MENUSTYLE], x, y, sx);
+  drawZoomedMenu(settings[MENU_MENUSTYLE]);
+  spr.setTextDatum(MC_DATUM);
+  spr.setTextColor(TH.menu_param);
+  spr.drawString(simpleMenu ? "Simple" : "Full", 40+x+(sx/2), 60+y, FONT_LARGE);
+}
+
+static void drawClockMode(int x, int y, int sx)
+{
+  drawCommon(settings[MENU_CLOCK], x, y, sx, true);
+  int count = ITEM_COUNT(clockModeDesc);
+  for(int i=-2 ; i<3 ; i++)
+  {
+    int idx = (clockModeIdx + count + i) % count;
+    if(i==0) {
+      drawZoomedMenu(clockModeDesc[idx]);
+      spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
+    } else {
+      spr.setTextColor(TH.menu_item);
+    }
+    spr.setTextDatum(MC_DATUM);
+    spr.drawString(clockModeDesc[idx], 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
+  }
+}
+
 static void drawScrollDir(int x, int y, int sx)
 {
   drawCommon(settings[MENU_SCROLL], x, y, sx);
@@ -2389,6 +2572,16 @@ static void drawInfo(int x, int y, int sx)
     spr.drawString("Zzz:", 6+x, 64+y+(2*16), FONT_SMALL);
     spr.drawString(text, 48+x, 64+y+(2*16), FONT_SMALL);
   }
+  else if(clock && (clockModeIdx == CLOCK_UTC || (clockModeIdx == CLOCK_BOTH && millis() / BACKGROUND_REFRESH_TIME % 2)))
+  {
+    uint8_t hour, minute;
+    if(clockGetHM(&hour, &minute))
+    {
+      sprintf(text, "%02u:%02u", hour, minute);
+      spr.drawString("UTC:", 6+x, 64+y+(2*16), FONT_SMALL);
+      spr.drawString(text, 48+x, 64+y+(2*16), FONT_SMALL);
+    }
+  }
   else if(clock)
   {
     uint16_t year;
@@ -2428,6 +2621,11 @@ void drawSideBar(uint16_t cmd, int x, int y, int sx)
     case CMD_THEME:      drawTheme(x, y, sx);      break;
     case CMD_REGION:     drawRegion(x, y, sx);     break;
     case CMD_PRESETS:    drawPresets(x, y, sx);    break;
+    case CMD_CLOCKMODE:  drawClockMode(x, y, sx);  break;
+    case CMD_MENUSTYLE:  drawMenuStyle(x, y, sx);  break;
+    case CMD_TUNEACCEL:  drawToggle(MENU_TUNEACCEL, tuneAccel, x, y, sx); break;
+    case CMD_BATTERY:    drawToggle(MENU_BATTERY, battPercent, x, y, sx); break;
+    case CMD_INVERT:     drawToggle(MENU_INVERT, displayInvert, x, y, sx); break;
     case CMD_UI:         drawUILayout(x, y, sx);   break;
     case CMD_VOLUME:     drawVolume(x, y, sx);     break;
     case CMD_AGC:        drawAgc(x, y, sx);        break;

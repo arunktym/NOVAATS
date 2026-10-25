@@ -54,7 +54,13 @@
 #define CMD_ABOUT      0x3500 // |
 #define CMD_OFFTIMER   0x3600 // |
 #define CMD_REGION     0x3700 // |
-#define CMD_PRESETS    0x3800 //-+
+#define CMD_PRESETS    0x3800 // |
+#define CMD_CLOCKMODE  0x3900 // |
+#define CMD_TOUR       0x3A00 // |
+#define CMD_MENUSTYLE  0x3B00 // |
+#define CMD_TUNEACCEL  0x3C00 // |
+#define CMD_BATTERY    0x3D00 // |
+#define CMD_INVERT     0x3E00 //-+
 
 // UI Layouts
 #define UI_DEFAULT  0
@@ -107,6 +113,7 @@ extern const char *bandModeDesc[];
 extern const FMRegion fmRegions[];
 extern const char *const fmStereoDesc[];
 extern const char *const sleepModeDesc[];
+extern const char *const clockModeDesc[];
 extern const char *const uiLayoutDesc[];
 extern const char *const usbModeDesc[];
 extern const char *const tcpModeDesc[];
@@ -148,6 +155,9 @@ int getTotalRDSModes();
 
 int8_t getCurrentUTCOffset();
 bool currentUTCOffsetIsDST();
+const char *getCurrentUTCOffsetName();
+void startTour();
+void applyDisplayInvert();
 int getTotalUTCOffsets();
 
 void doSoftMute(int16_t enc);

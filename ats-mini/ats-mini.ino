@@ -8,6 +8,7 @@
 #include "Button.h"
 #include "Menu.h"
 #include "Region.h"
+#include "Screens.h"
 #include "Memories.h"
 #include "Patches.h"
 #include "Draw.h"
@@ -279,11 +280,19 @@ void setup()
   rx.setVolume(volume);
   rx.setMaxSeekTime(SEEK_TIMEOUT);
 
+  applyDisplayInvert();
+
   // Draw display for the first time
   if(splashDraw())
   {
     ledcWrite(PIN_LCD_BL, currentBrt);
     delay(3000);
+  }
+  else
+  {
+    drawNovaatsSplash();
+    ledcWrite(PIN_LCD_BL, currentBrt);
+    delay(1500);
   }
   // On the first boot ask for the region so the bands, clock and RDS match the country
   if(firstBoot)
@@ -312,6 +321,7 @@ void setup()
 
 int16_t accelerateEncoder(int8_t dir)
 {
+  if(!tuneAccel) return(dir);
   const uint32_t speedThresholds[] = {350, 60, 45, 35, 25}; // ms between clicks
   const uint16_t accelFactors[] =      {1,  2,  4,  8, 16}; // corresponding multipliers
   static uint32_t lastEncoderTime = 0;
@@ -715,7 +725,7 @@ bool processRssiSnr()
 // Shared by the physical encoder, BLE HID, and ad hoc R/r commands.
 bool handleRotation(int16_t enc, int16_t accelerated, bool pressed)
 {
-  if(!enc || (sleepOn() && sleepModeIdx == SLEEP_LOCKED)) return false;
+  if(!enc || (sleepOn() && (sleepModeIdx == SLEEP_LOCKED || sleepModeIdx == SLEEP_CLOCK))) return false;
   bool changed = false;
   if(pressed)
   {
@@ -803,7 +813,7 @@ void loop()
   int16_t encCountAccel = (int16_t)(encCounts >> 16);
   ButtonTracker::State button = pb1.update(digitalRead(ENCODER_PUSH_BUTTON) == LOW);
 
-  if(encCount && sleepOn() && sleepModeIdx == SLEEP_LOCKED)
+  if(encCount && sleepOn() && (sleepModeIdx == SLEEP_LOCKED || sleepModeIdx == SLEEP_CLOCK))
     encCount = encCountAccel = 0;
   // Keep gesture ownership separate: releasing one control must not clear
   // a held gesture on the other, or affect physical long-press handling.
@@ -835,6 +845,7 @@ void loop()
   if((currentTime - elapsedCommand) > ELAPSED_COMMAND)
   {
     if(currentCmd != CMD_NONE && currentCmd != CMD_SEEK && currentCmd != CMD_SCAN && currentCmd != CMD_MEMORY &&
+       currentCmd != CMD_TOUR &&
        !(regionSetupPending && (currentCmd == CMD_REGION || currentCmd == CMD_PRESETS)))
     {
       currentCmd = CMD_NONE;
@@ -881,7 +892,8 @@ void loop()
   needRedraw |= netTickTime();
 
   // Update clock display
-  needRedraw |= clockUpdate();
+  bool clockChanged = clockUpdate();
+  needRedraw |= clockChanged;
 
   // Periodically refresh the main screen
   // This covers the case where there is nothing else triggering a refresh
@@ -897,6 +909,7 @@ void loop()
 
   // Redraw screen if necessary
   if(needRedraw) drawScreen();
+  if(clockChanged && sleepOn() && sleepModeIdx == SLEEP_CLOCK) drawClockScreen();
 
   // Add a small default delay in the main loop
   delay(5);
