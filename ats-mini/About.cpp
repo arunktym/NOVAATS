@@ -132,10 +132,11 @@ static void drawAboutSystem(uint8_t arrow)
   }
   spr.drawString(text, 2, 70 + 16 * 5, FONT_SMALL);
 
+  // Thin colour test strip along the bottom edge
   for(int i=0 ; i<8 ; i++)
   {
     uint16_t rgb = (i&1? 0x001F:0) | (i&2? 0x07E0:0) | (i&4? 0xF800:0);
-    spr.fillRect(i*40, 160, 40, 20, rgb);
+    spr.fillRect(i*40, 166, 40, 4, rgb);
   }
   spr.pushSprite(0, 0);
 }
