@@ -133,16 +133,17 @@ Settings → Update FW.
 ## Personal builds
 
 A build can carry your own first-boot defaults so a freshly flashed radio skips the region
-setup and comes up ready for your location:
+setup and comes up ready for your location. Create `ats-mini/novaats_local.h` (it is ignored by
+git) with, for example:
 
-```
-arduino-cli compile --profile esp32s3-ospi \
-  --build-property 'compiler.cpp.extra_flags=-DNOVAATS_DEFAULT_REGION=\"Australia\" -DNOVAATS_DEFAULT_CITY=\"Sydney\" -DNOVAATS_DEFAULT_EXTRA=\"NSW Utility\"' \
-  ats-mini
+```c
+#define NOVAATS_DEFAULT_REGION "Australia"
+#define NOVAATS_DEFAULT_CITY   "Sydney"
+#define NOVAATS_DEFAULT_EXTRA  "NSW Utility"
 ```
 
-`NOVAATS_DEFAULT_CITY` fills the memory slots from that list and `NOVAATS_DEFAULT_EXTRA` appends a
-second list after it. Both are optional.
+then build as usual. `NOVAATS_DEFAULT_CITY` fills the memory slots from that list and
+`NOVAATS_DEFAULT_EXTRA` appends a second list after it. Both are optional.
 
 ## Building from source
 

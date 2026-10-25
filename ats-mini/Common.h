@@ -30,9 +30,17 @@ static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px
 #define VER_APP        245  // Upstream firmware version this build is based on
 #define VER_NOVAATS         1  // NOVAATS edition release number
 
-// Optional build-time defaults applied on the first boot instead of asking:
-//   -DNOVAATS_DEFAULT_REGION=\"Australia\" -DNOVAATS_DEFAULT_CITY=\"Sydney\" -DNOVAATS_DEFAULT_EXTRA=\"NSW Utility\"
-// Leave undefined for the public build, which shows the region setup.
+// Optional first-boot defaults for a personal build. Create ats-mini/novaats_local.h
+// (ignored by git) with lines such as:
+//   #define NOVAATS_DEFAULT_REGION "Australia"
+//   #define NOVAATS_DEFAULT_CITY   "Sydney"
+//   #define NOVAATS_DEFAULT_EXTRA  "NSW Utility"
+// Without that file the public build shows the region setup on the first boot.
+#if defined(__has_include)
+#if __has_include("novaats_local.h")
+#include "novaats_local.h"
+#endif
+#endif
 #ifndef NOVAATS_DEFAULT_REGION
 #define NOVAATS_DEFAULT_REGION ""
 #endif

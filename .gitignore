@@ -16,3 +16,6 @@ __pycache__/
 
 # Project
 build/
+
+# Personal first-boot defaults
+ats-mini/novaats_local.h
