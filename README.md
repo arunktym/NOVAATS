@@ -1,26 +1,112 @@
-# ATS Mini
+# NOVAATS
 
-![](docs/source/_static/esp32-si4732-ui-theme.jpg)
+Custom firmware for the ATS Mini pocket receiver (ESP32-S3 + SI4732), built on the
+open-source [esp32-si4732/ats-mini](https://github.com/esp32-si4732/ats-mini) firmware.
 
-This firmware is for use on the SI4732 (ESP32-S3) Mini/Pocket Receiver
+NOVAATS keeps everything the original firmware does and adds a beginner-friendly
+setup flow, country-aware defaults, ready-made station lists, and more themes. Pick your
+region once and the radio configures its FM and MW bands, de-emphasis, RDS style and
+clock for where you live. Choose **World** to keep the original wide-open behaviour.
 
-Based on the following sources:
+## What's new in Plus
 
-* Volos Projects:    https://github.com/VolosR/TEmbedFMRadio
-* PU2CLR, Ricardo:   https://github.com/pu2clr/SI4735
-* Ralph Xavier:      https://github.com/ralphxavier/SI4735
-* Goshante:          https://github.com/goshante/ats20_ats_ex
-* G8PTN, Dave:       https://github.com/G8PTN/ATS_MINI
+| Feature | What it does |
+|---------|--------------|
+| **Region setup** | On first boot the radio asks for your region. Settings → Region changes it later. Each region sets the FM band edges, FM de-emphasis (50 µs or 75 µs), MW channel spacing (9 or 10 kHz), RDS style (EU or US) and a default time zone. |
+| **Station presets** | Settings → Stations loads a ready-made list of the main AM and FM stations for your city into the memory slots. Cities are filtered by the selected region. |
+| **Auto Store** | Menu → Auto Store seeks through the current FM or AM band once and stores every station it finds into free memory slots. |
+| **Daylight saving** | New time zones such as AEST/AEDT, NZST/NZDT, GMT/BST, CET/CEST and ET/EDT switch between standard and daylight time automatically. |
+| **Named HF frequencies** | Australian Bureau of Meteorology HF voice and weather fax outlets (VMC Charleville, VMW Wiluna) and the WWV/WWVH time signals are labelled on the display. |
+| **Ten new themes** | Amber, Matrix, Nord, Solarized, Paper, Outback, Reef, Contrast, Midnight and Sunset. |
 
-## Releases
+Everything else, including Wi-Fi OTA updates, the web interface, Bluetooth remotes, EiBi
+shortwave schedules, DSP patches, memories and the two UI layouts, works exactly as in
+the original firmware. The [upstream user manual](https://esp32-si4732.github.io/ats-mini/manual.html)
+still applies, and the Plus-specific additions are described in [docs/source/manual.md](docs/source/manual.md).
 
-Check out the [Releases](https://github.com/esp32-si4732/ats-mini/releases) page.
+## Regions
 
-## Documentation
+| Region | FM band | MW spacing | De-emphasis | RDS | Default clock |
+|--------|---------|------------|-------------|-----|---------------|
+| World | 64–108 MHz | 9 kHz | 50 µs | PS only | UTC+0 |
+| Australia | 87.5–108 MHz | 9 kHz | 50 µs | ALL (EU) | AEST/AEDT |
+| New Zealand | 87.5–108 MHz | 9 kHz | 50 µs | ALL (EU) | NZST/NZDT |
+| UK & Ireland | 87.5–108 MHz | 9 kHz | 50 µs | ALL (EU) | GMT/BST |
+| Europe | 87.5–108 MHz | 9 kHz | 50 µs | ALL (EU) | CET/CEST |
+| USA | 87.5–108 MHz, 200 kHz step | 10 kHz | 75 µs | ALL (US) | ET/EDT |
+| Canada | 87.5–108 MHz, 200 kHz step | 10 kHz | 75 µs | ALL (US) | ET/EDT |
+| Japan | 76–95 MHz | 9 kHz | 50 µs | Off | UTC+9 |
+| India | 87.5–108 MHz | 9 kHz | 50 µs | ALL (EU) | UTC+5:30 |
+| South Africa | 87.5–108 MHz | 9 kHz | 50 µs | ALL (EU) | UTC+2 |
+| Brazil | 76–108 MHz | 10 kHz | 75 µs | ALL (US) | UTC-3 |
 
-The hardware, software and flashing documentation is available at <https://esp32-si4732.github.io/ats-mini/>
+The time zone, RDS mode and de-emphasis are only starting points. Change any of them
+in Settings afterwards; the region will not overwrite them until you pick a region again.
 
-## Discuss
+## Station presets
 
-* [GitHub Discussions](https://github.com/esp32-si4732/ats-mini/discussions) - the best place for feature requests, observations, sharing, etc.
-* [TalkRadio Telegram Chat](https://t.me/talkradio/174172) - informal space to chat in Russian and English.
+Sydney, Melbourne, Brisbane, Perth, Adelaide, Canberra, Hobart, Darwin, Auckland, London,
+Berlin, New York, Los Angeles, Toronto, Tokyo, Mumbai, Johannesburg and São Paulo.
+
+Loading a preset overwrites the first memory slots (as many as the list has stations) and
+leaves the remaining slots untouched. Station line-ups change over time; corrections and
+new cities are welcome as pull requests to `ats-mini/Presets.cpp`.
+
+## Hardware
+
+Any ATS Mini with an ESP32-S3 and SI4732, V1 through V4B. Choose the firmware variant by
+PSRAM type exactly as for the original firmware: **OSPI** for boards with 8 MB octal PSRAM
+(most V3/V4 units), **QSPI** for 2 MB quad PSRAM. After flashing, Settings → About → System
+must show a non-zero PSRAM size; if it shows zero, flash the other variant.
+
+## Flashing
+
+Download the release ZIP for your variant and flash it over USB with
+[esptool](https://docs.espressif.com/projects/esptool/):
+
+```
+esptool --chip esp32s3 --port /dev/cu.usbmodemXXXX --before default-reset --after hard-reset \
+  write-flash -z --flash-mode keep --flash-freq keep --flash-size keep \
+  0x0 ats-mini.ino.bootloader.bin 0x8000 ats-mini.ino.partitions.bin \
+  0xe000 boot_app0.bin 0x10000 ats-mini.ino.bin
+```
+
+The browser-based [esptool-js](https://espressif.github.io/esptool-js/) also works: add the
+four files at the offsets above, or the single merged image at `0x0`.
+
+Coming from the original firmware or from another firmware, hold the encoder while
+switching the radio on to reset the preferences. The region setup screen then appears.
+
+Once NOVAATS is installed, later releases can be installed over Wi-Fi from
+Settings → Update FW.
+
+## Building from source
+
+1. Install [Arduino CLI](https://arduino.github.io/arduino-cli/latest/installation/).
+2. From the repository root run:
+
+```
+arduino-cli compile --profile esp32s3-ospi -e ats-mini
+```
+
+Use `--profile esp32s3-qspi` for quad-PSRAM boards. The binaries land in
+`ats-mini/build/esp32.esp32.esp32s3/`. On Apple Silicon Macs the Arduino `ctags` helper
+is an Intel binary, so Rosetta must be installed first.
+
+## Project layout
+
+Plus-specific sources in `ats-mini/`:
+
+* `Region.h/.cpp` – region profiles and the daylight-saving rule identifiers
+* `Presets.h/.cpp` – city station lists
+* `AutoStore.h/.cpp` – one-pass band seek that fills memory slots
+* `Utils.cpp` – daylight-saving calculations (`dstActive`)
+* `Themes.cpp` – the ten additional colour themes
+
+## Credits and licence
+
+NOVAATS is a fork of the esp32-si4732 ATS Mini firmware by Max Arnold (R9UCL),
+Marat Fayzullin, Goshante, G8PTN (Dave), Sunnygold, Ralph Xavier, Volos Projects and
+PU2CLR (Ricardo Caratti). NOVAATS edition by Arun (arunktym).
+
+Released under the MIT licence, see [LICENSE](LICENSE).

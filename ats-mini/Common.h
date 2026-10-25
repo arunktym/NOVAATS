@@ -17,19 +17,22 @@ static constexpr const lgfx::IFont* FONT_LARGE   = &lgfx::fonts::Font4;  // 26px
 static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px 7-segment digits
 
 #define RECEIVER_DESC  "ESP32-SI4732 Receiver"
-#define RECEIVER_NAME  "ATS-Mini"
-#define FIRMWARE_URL   "https://github.com/esp32-si4732/ats-mini"
-#define MANUAL_URL     "https://esp32-si4732.github.io/ats-mini/manual.html"
+#define RECEIVER_NAME  "NOVAATS"
+#define FIRMWARE_URL   "https://github.com/arunktym/NOVAATS"
+#define MANUAL_URL     "https://github.com/arunktym/NOVAATS#readme"
+#define UPSTREAM_URL   "https://github.com/esp32-si4732/ats-mini"
 #define AUTHORS_LINE1  "Authors: PU2CLR (Ricardo Caratti),"
 #define AUTHORS_LINE2  "Volos Projects, Ralph Xavier, Sunnygold,"
 #define AUTHORS_LINE3  "Goshante, G8PTN (Dave), R9UCL (Max Arnold),"
 #define AUTHORS_LINE4  "Marat Fayzullin"
+#define AUTHORS_LINE5  "NOVAATS edition: Arun (arunktym)"
 
-#define VER_APP        245  // Firmware version
+#define VER_APP        245  // Upstream firmware version this build is based on
+#define VER_PLUS         1  // NOVAATS edition release number
 #define VER_OTA          1  // OTA compatibility; bump when a full USB flash is required
-#define VER_SETTINGS    71  // Settings version
-#define VER_MEMORIES    71  // Memories version
-#define VER_BANDS       73  // Bands and VFO slots version
+#define VER_SETTINGS    80  // Settings version
+#define VER_MEMORIES    80  // Memories version
+#define VER_BANDS       80  // Bands and VFO slots version
 #define VER_STORAGE      0  // LittleFS storage version
 
 // Modes
@@ -162,8 +165,9 @@ typedef struct
 
 typedef struct
 {
-  int8_t offset;          // UTC offset in 15 minute intervals
+  int8_t offset;          // Standard UTC offset in 15 minute intervals
   const char *desc;       // Short description
+  uint8_t dst;            // Daylight saving rule set (DST_* in Region.h), 0 = none
 } UTCOffset;
 
 typedef struct

@@ -7,6 +7,7 @@
 #include "Rotary.h"
 #include "Button.h"
 #include "Menu.h"
+#include "Region.h"
 #include "Memories.h"
 #include "Patches.h"
 #include "Draw.h"
@@ -110,6 +111,28 @@ SI4735_fixed rx;
 //
 // Hardware initialization and setup
 //
+//
+// Forward declarations for the functions defined in this file
+//
+int16_t accelerateEncoder(int8_t dir);
+void setEncoderHalfStep(bool enabled);
+uint32_t consumeEncoderCounts();
+uint16_t getReceiverFrequency(uint32_t freq);
+int getCurrentBFO();
+static void applyBFO();
+void useBand(Band *band);
+bool updateFrequency(int64_t newFreq, bool wrap);
+bool consumeAbortPending();
+void showFrequencySeek(uint16_t freq);
+bool doSeek(int16_t enc, int16_t enca);
+bool doTune(int16_t enc);
+bool doDigit(int16_t enc);
+bool clickFreq(bool shortPress);
+bool processRssiSnr();
+bool handleRotation(int16_t enc, int16_t accelerated, bool pressed);
+bool handleClick(bool shortPress);
+void ICACHE_RAM_ATTR rotaryEncoder();
+
 void setup()
 {
   // Keep the C library clock in UTC; display offsets are applied separately.
@@ -216,7 +239,8 @@ void setup()
   // rx.setup(RESET_PIN, 0, MW_BAND_TYPE, SI473X_ANALOG_AUDIO, XOSCEN_RCLK);
 
   // If loading preferences fails...
-  if(!prefsLoad(SAVE_SETTINGS|SAVE_VERIFY))
+  bool firstBoot = !prefsLoad(SAVE_SETTINGS|SAVE_VERIFY);
+  if(firstBoot)
   {
     // Save default preferences
     prefsSave(SAVE_SETTINGS);
@@ -240,6 +264,9 @@ void setup()
   // If loading bands fails, save default bands
   if(!prefsLoad(SAVE_BANDS|SAVE_VERIFY)) prefsSave(SAVE_BANDS);
 
+  // Restore the FM and MW band limits for the saved region
+  regionRestore();
+
   // Audio Amplifier Enable. G8PTN: Added
   // After the SI4732 has been setup, enable the audio amplifier
   if(PIN_AMP_EN >= 0) digitalWrite(PIN_AMP_EN, HIGH);
@@ -258,6 +285,14 @@ void setup()
     ledcWrite(PIN_LCD_BL, currentBrt);
     delay(3000);
   }
+  // On the first boot ask for the region so the bands, clock and RDS match the country
+  if(firstBoot)
+  {
+    regionSetupPending = true;
+    currentCmd = CMD_REGION;
+    statusShow("Select your region", "Click to confirm", 0);
+  }
+
   drawScreen();
   ledcWrite(PIN_LCD_BL, currentBrt);
 
@@ -796,10 +831,11 @@ void loop()
   pushAndRotate = heldRotation;
   if(pushAndRotate) elapsedSleep = elapsedCommand = currentTime;
 
-  // Disable commands control
+  // Disable commands control. The first-boot region setup stays open until a region is chosen.
   if((currentTime - elapsedCommand) > ELAPSED_COMMAND)
   {
-    if(currentCmd != CMD_NONE && currentCmd != CMD_SEEK && currentCmd != CMD_SCAN && currentCmd != CMD_MEMORY)
+    if(currentCmd != CMD_NONE && currentCmd != CMD_SEEK && currentCmd != CMD_SCAN && currentCmd != CMD_MEMORY &&
+       !(regionSetupPending && (currentCmd == CMD_REGION || currentCmd == CMD_PRESETS)))
     {
       currentCmd = CMD_NONE;
       needRedraw = true;
@@ -809,7 +845,7 @@ void loop()
   }
 
   // Display sleep timeout
-  if(currentSleep && !sleepOn() && ((currentTime - elapsedSleep) > currentSleep * 1000))
+  if(currentSleep && !sleepOn() && !regionSetupPending && ((currentTime - elapsedSleep) > currentSleep * 1000))
   {
     sleepOn(true);
     // CPU sleep can take long time, renew the timestamps

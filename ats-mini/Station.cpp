@@ -11,13 +11,22 @@
 
 //
 // Named frequencies in Hz, sorted by increasing frequency!
+// Includes Australian Bureau of Meteorology HF voice (VMC Charleville,
+// VMW Wiluna), their WeFax outlets, and the WWV/WWVH time signals.
 //
 static const NamedFreq namedFrequencies[] =
 {
-  {  1840000, "FT8"  }, {  3573000, "FT8"  }, {  5357000, "FT8"  }, {  7074000, "FT8" },
-  {  7165000, "SSTV" }, {  7171000, "SSTV" }, { 10136000, "FT8"  }, { 14074000, "FT8" },
-  { 14230000, "SSTV" }, { 18100000, "FT8"  }, { 21074000, "FT8"  }, { 24915000, "FT8" },
-  { 27700000, "SSTV" }, { 28074000, "FT8"  }, { 28680000, "SSTV" },
+  {  1840000, "FT8"       }, {  2056000, "VMW Wx"    }, {  2201000, "VMC Wx"    }, {  2500000, "WWV/WWVH"  },
+  {  2628000, "VMC Fax"   }, {  3573000, "FT8"       }, {  4149000, "VMW Wx"    }, {  4426000, "VMC Wx"    },
+  {  5000000, "WWV/WWVH"  }, {  5100000, "VMC Fax"   }, {  5357000, "FT8"       }, {  5755000, "VMW Fax"   },
+  {  6230000, "VMW Wx"    }, {  6507000, "VMC Wx"    }, {  7074000, "FT8"       }, {  7165000, "SSTV"      },
+  {  7171000, "SSTV"      }, {  7535000, "VMW Fax"   }, {  8113000, "VMW Wx"    }, {  8176000, "VMC Wx"    },
+  { 10000000, "WWV/WWVH"  }, { 10136000, "FT8"       }, { 10555000, "VMW Fax"   }, { 11030000, "VMC Fax"   },
+  { 12362000, "VMW Wx"    }, { 12365000, "VMC Wx"    }, { 13920000, "VMC Fax"   }, { 14074000, "FT8"       },
+  { 14230000, "SSTV"      }, { 15000000, "WWV/WWVH"  }, { 15615000, "VMW Fax"   }, { 16528000, "VMW Wx"    },
+  { 16546000, "VMC Wx"    }, { 18060000, "VMW Fax"   }, { 18100000, "FT8"       }, { 20469000, "VMC Fax"   },
+  { 21074000, "FT8"       }, { 24915000, "FT8"       }, { 27700000, "SSTV"      }, { 28074000, "FT8"       },
+  { 28680000, "SSTV"      },
 };
 
 //

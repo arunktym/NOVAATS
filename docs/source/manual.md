@@ -9,10 +9,10 @@
 * **Bluetooth icon** (right after the save icon). Different colors indicate the connection status.
 * **Wi-Fi icon** (top right area near the battery). Different colors indicate the connection status.
 * **Battery status** (top right corner). It doesn't show the voltage when charged, see [#36](https://github.com/esp32-si4732/ats-mini/issues/36#issuecomment-2778356143). The only indication that the battery is charging is the hardware LED on the bottom of the receiver, which turns ON during charging.
-* **Band name and modulation** (VHF & FM, top center). The rounded **A** or **B** indicator after the mode shows the active VFO slot. See the [Bands table](#bands-table) for more details.
+* **Band name and modulation** (for example FM & FM, top center). The rounded **A** or **B** indicator after the mode shows the active VFO slot. See the [Bands table](#bands-table) for more details.
 * **Info panel** (the box on the left side), also **Menu**. The parameters are explained in the [Menu](#menu) section. It can also show the current time, or the date and time after a successful synchronization. When Off Timer is enabled, this row alternates with the remaining time as **Zzz: hh:mm**. If the clock is not set, only the countdown is shown.
 * **Frequency** (center of the screen).
-* **FM station name** (RDS PS) or **frequency name** (right below the frequency). A frequency name appears for some popular frequencies like FT8, SSTV, CB channels, or a shortwave [schedule](#schedule). Can also display current **menu option** using a bigger font when the Zoom Menu setting is enabled.
+* **FM station name** (RDS PS) or **frequency name** (right below the frequency). A frequency name appears for some popular frequencies like FT8, SSTV, CB channels, the Australian Bureau of Meteorology HF voice (VMC Wx, VMW Wx) and weather fax (VMC Fax, VMW Fax) outlets, the WWV/WWVH time signals, or a shortwave [schedule](#schedule). Can also display current **menu option** using a bigger font when the Zoom Menu setting is enabled.
 * **Tuning scale** (bottom of the screen). Can be replaced with additional RDS fields (RT, PTY) when extended RDS is enabled, or RSSI/SNR graphs in Scan mode.
 
 ## Alternative UI
@@ -51,13 +51,14 @@ Controls are implemented through the encoder knob:
 
 The menu can be invoked by clicking the encoder button and is closed automatically after a couple of seconds.
 
-* **Mode** - FM (only available on the VHF band); LSB, USB, AM (available on other bands). The receiver doesn't support the NFM mode (on any band, including the CB) due to limitations of the SI4732 chip.
+* **Mode** - FM (only available on the FM band); LSB, USB, AM (available on other bands). The receiver doesn't support the NFM mode (on any band, including the CB) due to limitations of the SI4732 chip.
 * **Band** - List of [Bands](#bands-table).
 * **Volume** - 0 (silent) ... 63 (max). The headphone volume level can be low (compared to the built-in speaker) due to limitation of the initial hardware design. Use short press to mute/unmute.
 * **VFO A/B** - Click to switch between two tuning slots, or short press (>0.5 sec) to copy the active slot into the inactive slot without switching. Both actions return to tuning. Each slot remembers its frequency (including SSB fine tuning), band, mode, step, and bandwidth. Tuning and memory recall affect only the active slot; other settings and memory slots are shared. Both slots and the active selection are saved after 10 seconds of inactivity. Initially, both slots contain the current tuning position.
 * **Step** - Tuning step (not every step is available on every band and mode).
 * **Seek** - Seek up or down on AM/FM, normal tuning on LSB/USB (hardware seek function is not supported by SI4732 on SSB). Rotate or click the encoder to stop the seek. Use short press to switch between the seek and [schedule](#schedule) modes. Use press and rotate for manual fine tuning.
 * **Scan** - Scan a frequency range and plot the RSSI (S) and SNR (N) graphs (unfortunately, these metrics are almost meaningless in SSB modes due to SI4732 patch limitations). Both graphs are normalized to 0.0 - 1.0 range. While the Scan mode is active, short press the encoder for 0.5 seconds to rescan. To abort a running scan process click or rotate the encoder.
+* **Auto Store** - Seeks once through the current FM or AM band from its lower edge and stores every station found into the free memory slots. Click the encoder to stop early. Frequencies already stored for the band are skipped. Not available in SSB modes.
 * **Memory** - 99 slots to store favorite frequencies. Named slots show their name instead of the frequency and mode in the menu. A matching name also appears below the tuned frequency; a received RDS station name takes priority. Short press (>0.5 sec) on an empty slot to store the current frequency, short press to erase a slot, switch between stored slots by rotating the encoder, click to exit the menu. Edit memory slots using the receiver's **Memory** page over [Wi-Fi](#wi-fi) or via [remote control](remote.md). For older firmware, use the [legacy USB memory editor](memory.md).
 * **Squelch** - mute the speaker when the selected RSSI (dBuV) or SNR (dB) level is lower than the defined threshold. The setting is saved separately for each mode (FM, LSB, USB, AM). When Off, short press the encoder button to switch between RSSI and SNR. When enabled, short press turns squelch Off. Unlikely to work in SSB mode.
 * **Bandwidth** - Selects the bandwidth of the channel filter.
@@ -68,13 +69,15 @@ The menu can be invoked by clicking the encoder button and is closed automatical
 
 ## Settings menu
 
+* **Region** - Country or region profile. Selecting a region sets the FM band edges, the MW channel spacing (9 or 10 kHz), the FM de-emphasis, the RDS style and the default time zone in one step, and re-tunes the FM and MW bands to a typical frequency. **World** restores the original wide-open defaults (64-108 MHz FM, 9 kHz MW). The region is also asked for on the first boot after a preferences reset. See the [Regions table](#regions-table).
+* **Stations** - Loads a ready-made list of the main AM and FM stations for a city into the memory slots, starting at slot 1. Only cities in the selected region are listed (World lists every city). Slots beyond the list are left untouched.
 * **Brightness** - Display brightness level (10...255). The minimal one draws about 80mA of the battery power, the default one about 100mA, the max level about 120mA.
 * **Date/Time** - Set the UTC date and time with the encoder. Click to select the next field, or short press to set the clock and close the menu. A timeout closes the menu without changing the clock.
-* **UTC Offset** - Affects the displayed date and time. Please note that automatic DST transitions are not supported; the offset needs to be adjusted manually.
+* **UTC Offset** - Affects the displayed date and time. The plain **UTC±n** entries are fixed offsets. The named zones at the end of the list (**AEST/AEDT**, **ACST/ACDT**, **NZST/NZDT**, **GMT/BST**, **CET/CEST**, **EET/EEST**, **ET/EDT**, **CT/CDT**, **MT/MDT**, **PT/PDT**) switch between standard and daylight time automatically using the Australian, New Zealand, European or North American rules.
 * **Sleep Timer** - Automatic sleep interval in seconds (Off - disabled).
 * **Sleep Mode** - Locked - lock the encoder rotation during sleep; Unlocked - allow tuning the frequency in sleep mode; CPU Sleep - the maximum power saving mode. With the display being on, default brightness, and Wi-Fi the power consumption is about 170mA, without Wi-Fi 100mA, Locked/Unlocked modes draw about 70mA, CPU sleep mode draws about 40mA.
 * **Off Timer** - Short press the menu entry to shut down immediately into deep sleep, or click to adjust the timer (5–240 minutes, in 5-minute steps). While adjusting, turn the encoder to start or restart the timer; short press to disable it (Off). The remaining time alternates with the date and time in the info panel. The timer works during sleep and restarts on each power-up. After shutdown, cycle the power switch or press reset to restart the receiver. This is not a true power-off state: the receiver still draws some current.
-* **Theme** - Color theme.
+* **Theme** - Color theme. Besides the original themes, Plus adds Amber, Matrix, Nord, Solarized, Paper, Outback, Reef, Contrast (high contrast), Midnight and Sunset.
 * **UI Layout** - Alternative UI layouts. For now there is just one alternative UI with large S-meter and S/N-meter.
 * **Zoom Menu** - Display the currently selected menu item using a larger font (accessibility option).
 * **Scroll Dir.** - Menu scroll direction for clockwise encoder turn.
@@ -168,7 +171,7 @@ To reset the receiver settings (current band, frequency, favorite stations, down
 
 | Name | Min frequency | Max frequency | Default mode |
 |------|---------------|---------------|--------------|
-| VHF  | 64 MHz        | 108 MHz       | FM           |
+| FM   | 64 MHz (*)    | 108 MHz (*)   | FM           |
 | ALL  | 150 kHz       | 30000 kHz     | AM           |
 | 11M  | 25600 kHz     | 26100 kHz     | AM           |
 | 13M  | 21500 kHz     | 21900 kHz     | AM           |
@@ -184,7 +187,7 @@ To reset the receiver settings (current band, frequency, favorite stations, down
 | 75M  | 3500 kHz      | 4000 kHz      | AM           |
 | 90M  | 3000 kHz      | 3500 kHz      | AM           |
 | MW3  | 1700 kHz      | 3500 kHz      | AM           |
-| MW2  | 495 kHz       | 1701 kHz      | AM           |
+| MW   | 495 kHz (*)   | 1701 kHz (*)  | AM           |
 | MW1  | 150 kHz       | 1800 kHz      | AM           |
 | 160M | 1800 kHz      | 2000 kHz      | LSB          |
 | 80M  | 3500 kHz      | 4000 kHz      | LSB          |
@@ -196,6 +199,26 @@ To reset the receiver settings (current band, frequency, favorite stations, down
 | 12M  | 24800 kHz     | 25000 kHz     | USB          |
 | 10M  | 28000 kHz     | 29700 kHz     | USB          |
 | CB   | 25000 kHz     | 28000 kHz     | AM           |
+
+(*) The FM and MW band limits follow the selected [Region](#regions-table). The values above are for the World region.
+
+## Regions table
+
+| Region       | FM band                    | MW band        | MW spacing | De-emphasis | RDS      | Default time zone |
+|--------------|----------------------------|----------------|------------|-------------|----------|-------------------|
+| World        | 64-108 MHz                 | 495-1701 kHz   | 9 kHz      | 50 µs       | PS       | UTC+0             |
+| Australia    | 87.5-108 MHz               | 531-1701 kHz   | 9 kHz      | 50 µs       | ALL (EU) | AEST/AEDT         |
+| New Zealand  | 87.5-108 MHz               | 531-1701 kHz   | 9 kHz      | 50 µs       | ALL (EU) | NZST/NZDT         |
+| UK & Ireland | 87.5-108 MHz               | 531-1602 kHz   | 9 kHz      | 50 µs       | ALL (EU) | GMT/BST           |
+| Europe       | 87.5-108 MHz               | 531-1602 kHz   | 9 kHz      | 50 µs       | ALL (EU) | CET/CEST          |
+| USA          | 87.5-108 MHz, 200 kHz step | 530-1700 kHz   | 10 kHz     | 75 µs       | ALL (US) | ET/EDT            |
+| Canada       | 87.5-108 MHz, 200 kHz step | 530-1700 kHz   | 10 kHz     | 75 µs       | ALL (US) | ET/EDT            |
+| Japan        | 76-95 MHz                  | 531-1602 kHz   | 9 kHz      | 50 µs       | OFF      | UTC+9             |
+| India        | 87.5-108 MHz               | 531-1602 kHz   | 9 kHz      | 50 µs       | ALL (EU) | UTC+5:30          |
+| South Africa | 87.5-108 MHz               | 531-1602 kHz   | 9 kHz      | 50 µs       | ALL (EU) | UTC+2             |
+| Brazil       | 76-108 MHz                 | 530-1700 kHz   | 10 kHz     | 75 µs       | ALL (US) | UTC-3             |
+
+Station presets are available for Sydney, Melbourne, Brisbane, Perth, Adelaide, Canberra, Hobart, Darwin, Auckland, London, Berlin, New York, Los Angeles, Toronto, Tokyo, Mumbai, Johannesburg and São Paulo.
 
 ## Remote control
 

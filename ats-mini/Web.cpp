@@ -4,6 +4,7 @@
 #include "Themes.h"
 #include "Utils.h"
 #include "Menu.h"
+#include "Region.h"
 #include "Memories.h"
 #include "Draw.h"
 #include "Splash.h"
@@ -66,7 +67,7 @@ static struct
   bool pending = false;
   int layout, region, stereo, brightness, sleepTimer, sleepMode, offTimer;
   int usbMode, tcpMode, bleMode, rds;
-  int utcOffset, themeIndex;
+  int utcOffset, themeIndex, country;
   bool clamp, reverseScroll, halfStep, zoom;
   bool setClock;
   uint32_t epoch;
@@ -157,6 +158,8 @@ bool webTick()
   std::unique_lock<std::mutex> lock(configSettings.mutex);
   if(configSettings.pending)
   {
+    // A new region applies its own defaults first; the other fields then override them
+    if(regionIdx != configSettings.country) regionApply(configSettings.country, true);
     utcOffsetIdx = configSettings.utcOffset;
     if(rdsModeIdx != configSettings.rds)
       doRDSMode(configSettings.rds - rdsModeIdx);
@@ -403,9 +406,10 @@ void webSetConfig(AsyncWebServerRequest *request)
   if(!webIsAuthenticated(request)) return request->requestAuthentication();
 
   int layout, region, stereo, brightness, sleepTimer, sleepMode, offTimer;
-  int usbMode, tcpMode, bleMode, rds;
+  int usbMode, tcpMode, bleMode, rds, country;
   int utcOffset, themeIndex;
   if(!webConfigNumber(request, "uilayout", layout, 0, getTotalUILayouts() - 1) ||
+     !webConfigNumber(request, "country", country, 0, getTotalRegions() - 1) ||
      !webConfigNumber(request, "fmregion", region, 0, getTotalFMRegions() - 1) ||
      !webConfigNumber(request, "fmstereo", stereo, 0, getTotalFMStereoModes() - 1) ||
      !webConfigNumber(request, "brightness", brightness, 10, 255, 5) ||
@@ -485,6 +489,7 @@ void webSetConfig(AsyncWebServerRequest *request)
     configSettings.epoch = setClock? epoch : 0;
     configSettings.layout = layout;
     configSettings.region = region;
+    configSettings.country = country;
     configSettings.stereo = stereo;
     configSettings.brightness = brightness;
     configSettings.sleepTimer = sleepTimer;
@@ -796,7 +801,7 @@ static void webConfigOptions(String &out, const char *const *labels, int count, 
 const String webConfigPage()
 {
   int layout, region, stereo, brightness, sleepTimer, sleepMode, offTimer;
-  int usbMode, tcpMode, bleMode, rds;
+  int usbMode, tcpMode, bleMode, rds, country;
   int utcOffset, themeIndex;
   bool clamp, reverseScroll, halfStep, zoom;
   {
@@ -810,6 +815,7 @@ const String webConfigPage()
     rds = configSettings.pending ? configSettings.rds : rdsModeIdx;
     layout = configSettings.pending ? configSettings.layout : uiLayoutIdx;
     region = configSettings.pending ? configSettings.region : FmRegionIdx;
+    country = configSettings.pending ? configSettings.country : regionIdx;
     stereo = configSettings.pending ? configSettings.stereo : fmStereoIdx;
     brightness = configSettings.pending ? configSettings.brightness : currentBrt;
     sleepTimer = configSettings.pending ? configSettings.sleepTimer : currentSleep;
@@ -840,6 +846,12 @@ const String webConfigPage()
       for(int i=0 ; i<getTotalRDSModes(); i++)
         pageAppend(out, pageConfigThemeOption, {
           {"value", String(i)}, {"selected", rds==i? "SELECTED" : ""}, {"label", rdsMode[i].desc}
+        });
+    }},
+    {"country_options", [&](String &out) {
+      for(int i=0 ; i<getTotalRegions(); i++)
+        pageAppend(out, pageConfigThemeOption, {
+          {"value", String(i)}, {"selected", country==i? "SELECTED" : ""}, {"label", regions[i].name}
         });
     }},
     {"region_options", [&](String &out) {

@@ -3,6 +3,10 @@
 
 #include "Common.h"
 
+// Bands whose limits are configured by the region
+#define BAND_FM   0
+#define BAND_MW  16
+
 // Band Types
 #define FM_BAND_TYPE  0
 #define MW_BAND_TYPE  1
@@ -24,7 +28,8 @@
 #define CMD_MEMORY     0x1900 // |
 #define CMD_SEEK       0x1A00 // |
 #define CMD_SCAN       0x1B00 // |
-#define CMD_SQUELCH    0x1C00 //-+
+#define CMD_SQUELCH    0x1C00 // |
+#define CMD_AUTOSTORE  0x1D00 //-+
 #define CMD_SETTINGS   0x2000 //-SETTINGS MODE starts here
 #define CMD_BRT        0x2100 // |
 #define CMD_CAL        0x2200 // |
@@ -47,7 +52,9 @@
 #define CMD_FM_STEREO  0x3300 // |
 #define CMD_DSP_PATCHES 0x3400 // |
 #define CMD_ABOUT      0x3500 // |
-#define CMD_OFFTIMER   0x3600 //-+
+#define CMD_OFFTIMER   0x3600 // |
+#define CMD_REGION     0x3700 // |
+#define CMD_PRESETS    0x3800 //-+
 
 // UI Layouts
 #define UI_DEFAULT  0
@@ -140,6 +147,7 @@ uint8_t getRDSMode();
 int getTotalRDSModes();
 
 int8_t getCurrentUTCOffset();
+bool currentUTCOffsetIsDST();
 int getTotalUTCOffsets();
 
 void doSoftMute(int16_t enc);

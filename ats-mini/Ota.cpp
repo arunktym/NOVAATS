@@ -63,7 +63,7 @@ struct OtaState
   std::atomic<OtaPhase> phase{OTA_IDLE};
   std::atomic<size_t> received{0};
   std::atomic<size_t> imageSize{0};
-  std::atomic<uint16_t> latestVersion{0};
+  std::atomic<uint32_t> latestVersion{0};
   std::atomic<const char *> error{nullptr};
   std::atomic<bool> resultPending{false};
   std::atomic<bool> cancelRequested{false};
@@ -181,7 +181,7 @@ OtaStatus otaStatus()
     {
       unsigned version = ota.latestVersion.load();
       char text[40];
-      snprintf(text, sizeof(text), "New release v%u.%02u available.", version / 100, version % 100);
+      snprintf(text, sizeof(text), "New release v%u.%02u.%u available.", version / 10000, (version / 100) % 100, version % 100);
       return {phase, text};
     }
     case OTA_QUEUED:     return {phase, "Update requested..."};
@@ -256,15 +256,16 @@ static bool otaDownloadLatest(bool install)
     return otaFail("Unable to find the latest release.");
 
   String tag = location.substring(tagPrefix.length());
-  unsigned major, minor;
+  unsigned major, minor, plus;
   char suffix;
-  // A third conversion detects trailing characters, including prerelease suffixes.
-  if(tag.length() > 7 || sscanf(tag.c_str(), "v%u.%u%c", &major, &minor, &suffix) != 2 ||
-     major > UINT16_MAX / 100 || minor > 99 || major * 100 + minor > UINT16_MAX)
+  // Release tags are vMAJOR.MINOR.PLUS, e.g. v2.45.1. A fourth conversion
+  // detects trailing characters, including prerelease suffixes.
+  if(tag.length() > 10 || sscanf(tag.c_str(), "v%u.%u.%u%c", &major, &minor, &plus, &suffix) != 3 ||
+     major > 9 || minor > 99 || plus > 99)
     return otaFail("Unexpected release version.");
-  unsigned version = major * 100 + minor;
+  unsigned version = (major * 100 + minor) * 100 + plus;
   ota.latestVersion = version;
-  const bool newer = version > VER_APP;
+  const bool newer = version > (unsigned)VER_APP * 100 + VER_PLUS;
   if(!newer || !install)
   {
     ota.phase = newer? OTA_AVAILABLE : OTA_CURRENT;
@@ -272,7 +273,7 @@ static bool otaDownloadLatest(bool install)
     return true;
   }
   String url = String(FIRMWARE_URL) + "/releases/download/" + tag +
-               "/ats-mini-" + tag + "-" + otaVariantNames[otaMetadata.variant] + "-ota.bin";
+               "/NOVAATS-" + tag + "-" + otaVariantNames[otaMetadata.variant] + "-ota.bin";
 
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
   if(!http.begin(client, url)) return otaFail("Unable to start firmware download.");

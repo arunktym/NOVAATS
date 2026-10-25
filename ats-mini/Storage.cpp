@@ -3,6 +3,7 @@
 #include "Themes.h"
 #include "Utils.h"
 #include "Menu.h"
+#include "Region.h"
 #include "Memories.h"
 #include <LittleFS.h>
 #include "nvs_flash.h"
@@ -206,6 +207,7 @@ void prefsSave(uint32_t items)
     prefs.putUShort("Sleep",      currentSleep);   // Sleep delay
     prefs.putUShort("OffTimer", offTimerMinutes);
     prefs.putUChar("Theme",       themeIdx);       // Color theme
+    prefs.putUChar("Region",      regionIdx);      // Region profile
     prefs.putUChar("RDSMode",     rdsModeIdx);     // RDS mode
     prefs.putUChar("SleepMode",   sleepModeIdx);   // Sleep mode
     prefs.putUChar("ZoomMenu",    zoomMenu);       // TRUE: Zoom menu
@@ -291,6 +293,7 @@ bool prefsLoad(uint32_t items)
     currentSleep   = prefs.getUShort("Sleep", currentSleep);    // Sleep delay
     offTimerMinutes = prefs.getUShort("OffTimer", 0);
     themeIdx       = prefs.getUChar("Theme", themeIdx);         // Color theme
+    regionIdx      = prefs.getUChar("Region", regionIdx);       // Region profile
     rdsModeIdx     = prefs.getUChar("RDSMode", rdsModeIdx);     // RDS mode
     sleepModeIdx   = prefs.getUChar("SleepMode", sleepModeIdx); // Sleep mode
     zoomMenu       = prefs.getUChar("ZoomMenu", zoomMenu);      // TRUE: Zoom menu

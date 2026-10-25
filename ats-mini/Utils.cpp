@@ -7,6 +7,7 @@
 #include "Themes.h"
 #include "Button.h"
 #include "Utils.h"
+#include "Region.h"
 #include "Menu.h"
 #include "Draw.h"
 
@@ -118,13 +119,14 @@ bool statusTick(uint32_t now)
 //
 const char *getVersion(bool shorter)
 {
-  static char versionString[35] = "\0";
+  static char versionString[48] = "\0";
 
-  sprintf(versionString, "%s%sF/W: v%1.1d.%2.2d %s",
+  sprintf(versionString, "%s%sF/W: v%1.1d.%2.2d.%d %s",
     shorter ? "" : RECEIVER_NAME,
     shorter ? "" : " ",
     VER_APP / 100,
     VER_APP % 100,
+    VER_PLUS,
     __DATE__
   );
 
@@ -347,6 +349,90 @@ bool sleepOn(int x)
 //
 // Set and count time
 //
+
+//
+// Daylight saving time
+//
+
+// Days since 1970-01-01 for a civil date (proleptic Gregorian)
+static int32_t daysFromCivil(int y, int m, int d)
+{
+  y -= m <= 2;
+  const int32_t era = (y >= 0 ? y : y - 399) / 400;
+  const uint32_t yoe = (uint32_t)(y - era * 400);
+  const uint32_t doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  const uint32_t doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return(era * 146097 + (int32_t)doe - 719468);
+}
+
+// Day of month of the first Sunday in a month
+static int firstSunday(int y, int m)
+{
+  // 1970-01-01 was a Thursday (4)
+  int wday = (daysFromCivil(y, m, 1) + 4) % 7;
+  if(wday < 0) wday += 7;
+  return(1 + (7 - wday) % 7);
+}
+
+// Day of month of the last Sunday in a month
+static int lastSunday(int y, int m)
+{
+  static const uint8_t days[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+  int last = days[m - 1] + (m == 2 && ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0));
+  int wday = (daysFromCivil(y, m, last) + 4) % 7;
+  if(wday < 0) wday += 7;
+  return(last - wday);
+}
+
+// Seconds since the epoch for a civil date and hour
+static int64_t epochAt(int y, int m, int d, int hour)
+{
+  return((int64_t)daysFromCivil(y, m, d) * 86400 + (int64_t)hour * 3600);
+}
+
+// Return true if daylight saving is in effect for the given rule set.
+// utc is the current UTC time, base is the standard offset in 15 minute units.
+bool dstActive(uint8_t rule, time_t utc, int8_t base)
+{
+  if(rule == DST_NONE) return(false);
+
+  // Work in local standard time so the year is the local one
+  int64_t lst = (int64_t)utc + (int64_t)base * 15 * 60;
+  struct tm tm;
+  time_t t = (time_t)lst;
+  gmtime_r(&t, &tm);
+  int y = tm.tm_year + 1900;
+  int64_t start, end;
+
+  switch(rule)
+  {
+    case DST_AU:
+      // Starts first Sunday October 02:00 standard, ends first Sunday April 03:00 daylight (02:00 standard)
+      start = epochAt(y, 10, firstSunday(y, 10), 2);
+      end   = epochAt(y,  4, firstSunday(y,  4), 2);
+      return(lst >= start || lst < end);
+
+    case DST_NZ:
+      // Starts last Sunday September 02:00 standard, ends first Sunday April 03:00 daylight (02:00 standard)
+      start = epochAt(y, 9, lastSunday(y, 9), 2);
+      end   = epochAt(y, 4, firstSunday(y, 4), 2);
+      return(lst >= start || lst < end);
+
+    case DST_EU:
+      // Starts last Sunday March 01:00 UTC, ends last Sunday October 01:00 UTC
+      start = epochAt(y,  3, lastSunday(y,  3), 1) - (int64_t)base * 15 * 60;
+      end   = epochAt(y, 10, lastSunday(y, 10), 1) - (int64_t)base * 15 * 60;
+      return(lst >= start && lst < end);
+
+    case DST_US:
+      // Starts second Sunday March 02:00 standard, ends first Sunday November 02:00 daylight (01:00 standard)
+      start = epochAt(y,  3, firstSunday(y,  3) + 7, 2);
+      end   = epochAt(y, 11, firstSunday(y, 11), 1);
+      return(lst >= start && lst < end);
+  }
+
+  return(false);
+}
 
 bool clockAvailable()
 {

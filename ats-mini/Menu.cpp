@@ -10,6 +10,9 @@
 #include "Memories.h"
 #include "Patches.h"
 #include "Storage.h"
+#include "Region.h"
+#include "Presets.h"
+#include "AutoStore.h"
 
 #include <time.h>
 
@@ -33,7 +36,8 @@ int bandIdx = 0;
 // Do not forget to update the bands table in the manual.md
 Band bands[] =
 {
-  {"VHF",  FM_BAND_TYPE, FM,  64000000, 108000000, 103900000, 2, 0, 0, 0},
+  // FM and MW limits are set by the selected region (see Region.cpp)
+  {"FM",   FM_BAND_TYPE, FM,  64000000, 108000000, 103900000, 2, 0, 0, 0},
   // All band. LW, MW and SW (from 150kHz to 30MHz)
   {"ALL",  SW_BAND_TYPE, AM,    150000,  30000000,  15000000, 1, 4, 0, 0},
   {"11M",  SW_BAND_TYPE, AM,  25600000,  26100000,  25850000, 1, 4, 0, 0},
@@ -57,7 +61,7 @@ Band bands[] =
 //  {"75M",  SW_BAND_TYPE, AM,   3900000,   4000000,   3950000, 1, 4, 0},
 //  {"90M",  SW_BAND_TYPE, AM,   3200000,   3400000,   3300000, 1, 4, 0},
   {"MW3",  MW_BAND_TYPE, AM,   1700000,   3500000,   2500000, 1, 4, 0, 0},
-  {"MW2",  MW_BAND_TYPE, AM,    495000,   1701000,    783000, 2, 4, 0, 0},
+  {"MW",   MW_BAND_TYPE, AM,    495000,   1701000,    783000, 2, 4, 0, 0},
   {"MW1",  MW_BAND_TYPE, AM,    150000,   1800000,    810000, 3, 4, 0, 0},
   {"160M", MW_BAND_TYPE, LSB,   1800000,   2000000,   1900000, 5, 4, 0, 0},
   {"80M",  SW_BAND_TYPE, LSB,   3500000,   4000000,   3800000, 5, 4, 0, 0},
@@ -87,13 +91,14 @@ Band *getCurrentBand() { return(&bands[bandIdx]); }
 #define MENU_STEP         4
 #define MENU_SEEK         5
 #define MENU_SCAN         6
-#define MENU_MEMORY       7
-#define MENU_SQUELCH      8
-#define MENU_BW           9
-#define MENU_AGC_ATT     10
-#define MENU_AVC         11
-#define MENU_SOFTMUTE    12
-#define MENU_SETTINGS    13
+#define MENU_AUTOSTORE    7
+#define MENU_MEMORY       8
+#define MENU_SQUELCH      9
+#define MENU_BW          10
+#define MENU_AGC_ATT     11
+#define MENU_AVC         12
+#define MENU_SOFTMUTE    13
+#define MENU_SETTINGS    14
 
 int8_t menuIdx = MENU_VOLUME;
 
@@ -106,6 +111,7 @@ static const char *menu[] =
   "Step",
   "Seek",
   "Scan",
+  "Auto Store",
   "Memory",
   "Squelch",
   "Bandwidth",
@@ -119,37 +125,41 @@ static const char *menu[] =
 // Settings Menu
 //
 
-#define MENU_BRIGHTNESS   0
-#define MENU_DATETIME     1
-#define MENU_UTCOFFSET    2
-#define MENU_SLEEP        3
-#define MENU_SLEEPMODE    4
-#define MENU_OFFTIMER     5
-#define MENU_THEME        6
-#define MENU_UI           7
-#define MENU_ZOOM         8
-#define MENU_SCROLL       9
-#define MENU_RDS          10
-#define MENU_FM_STEREO    11
-#define MENU_FM_REGION    12
-#define MENU_CALIBRATION  13
-#define MENU_DSP_PATCHES  14
-#define MENU_LOADEIBI     15
-#define MENU_UPDATEFW     16
-#define MENU_USBMODE      17
-#define MENU_TCPMODE      18
-#define MENU_BLEMODE      19
-#define MENU_WIFIMODE     20
-#define MENU_ABOUT        21
+#define MENU_REGION         0
+#define MENU_PRESETS        1
+#define MENU_BRIGHTNESS     2
+#define MENU_DATETIME       3
+#define MENU_UTCOFFSET      4
+#define MENU_SLEEP          5
+#define MENU_SLEEPMODE      6
+#define MENU_OFFTIMER       7
+#define MENU_THEME          8
+#define MENU_UI             9
+#define MENU_ZOOM          10
+#define MENU_SCROLL        11
+#define MENU_RDS           12
+#define MENU_FM_STEREO     13
+#define MENU_FM_REGION     14
+#define MENU_CALIBRATION   15
+#define MENU_DSP_PATCHES   16
+#define MENU_LOADEIBI      17
+#define MENU_UPDATEFW      18
+#define MENU_USBMODE       19
+#define MENU_TCPMODE       20
+#define MENU_BLEMODE       21
+#define MENU_WIFIMODE      22
+#define MENU_ABOUT         23
 
 
 static uint8_t updateFwIdx = 0;
 static const char *const updateFwActions[] = {"Check", "Update"};
 
-int8_t settingsIdx = MENU_BRIGHTNESS;
+int8_t settingsIdx = MENU_REGION;
 
 static const char *settings[] =
 {
+  "Region",
+  "Stations",
   "Brightness",
   "Date/Time",
   "UTC Offset",
@@ -214,6 +224,10 @@ uint8_t dspPatchesIdx = DSP_PATCHES_DEFAULT;
 uint8_t memoryIdx = 0;
 Memory newMemory;
 
+// Region and station preset menus
+static uint8_t regionMenuIdx = 0;
+static uint8_t presetMenuIdx = 0;
+
 //
 // RDS Menu
 //
@@ -250,7 +264,7 @@ int getTotalSleepModes() { return(ITEM_COUNT(sleepModeDesc)); }
 // https://en.wikipedia.org/wiki/List_of_UTC_offsets
 // https://www.timeanddate.com/time/time-zones-interesting.html
 //
-uint8_t utcOffsetIdx = 8;
+uint8_t utcOffsetIdx = 15; // UTC+0 until a region is chosen
 const UTCOffset utcOffsets[] =
 {
   { -12 * 4, "UTC-12" },
@@ -293,9 +307,32 @@ const UTCOffset utcOffsets[] =
   { 13 * 4, "UTC+13" },
   { 13 * 4 + 3, "UTC+13:45" },
   { 14 * 4, "UTC+14" },
+  // Zones with automatic daylight saving (rules in Region.h)
+  { 10 * 4,     "AEST/AEDT", DST_AU },
+  {  9 * 4 + 2, "ACST/ACDT", DST_AU },
+  { 12 * 4,     "NZST/NZDT", DST_NZ },
+  {  0 * 4,     "GMT/BST",   DST_EU },
+  {  1 * 4,     "CET/CEST",  DST_EU },
+  {  2 * 4,     "EET/EEST",  DST_EU },
+  { -5 * 4,     "ET/EDT",    DST_US },
+  { -6 * 4,     "CT/CDT",    DST_US },
+  { -7 * 4,     "MT/MDT",    DST_US },
+  { -8 * 4,     "PT/PDT",    DST_US },
 };
 
-int8_t getCurrentUTCOffset() { return(utcOffsets[utcOffsetIdx].offset); }
+int8_t getCurrentUTCOffset()
+{
+  const UTCOffset &zone = utcOffsets[utcOffsetIdx];
+  if(zone.dst && clockAvailable() && dstActive(zone.dst, time(NULL), zone.offset))
+    return(zone.offset + 4);
+  return(zone.offset);
+}
+
+bool currentUTCOffsetIsDST()
+{
+  const UTCOffset &zone = utcOffsets[utcOffsetIdx];
+  return(zone.dst && clockAvailable() && dstActive(zone.dst, time(NULL), zone.offset));
+}
 int getTotalUTCOffsets() { return(ITEM_COUNT(utcOffsets)); }
 
 //
@@ -718,6 +755,90 @@ static void clickScan(bool shortPress)
     scanRun(currentFrequency, currentMode == FM ? 100000 : 10000);
   }
   else currentCmd = CMD_NONE;
+}
+
+static void doRegion(int16_t enc)
+{
+  regionMenuIdx = wrap_range(regionMenuIdx, enc, 0, getTotalRegions() - 1);
+}
+
+static void clickRegion(bool shortPress)
+{
+  regionApply(regionMenuIdx, true);
+  statusShow("Region set to", regions[regionIdx].name);
+
+  // First boot: continue to the station presets when the region has any
+  if(regionSetupPending && presetVisibleCount())
+  {
+    presetMenuIdx = 0;
+    currentCmd = CMD_PRESETS;
+    statusShow("Load city stations?", "Click to confirm", 0);
+  }
+  else
+  {
+    regionSetupPending = false;
+    currentCmd = CMD_NONE;
+  }
+}
+
+// During the first-boot setup the list starts with a "Skip" entry
+static int presetMenuCount() { return(presetVisibleCount() + (regionSetupPending? 1 : 0)); }
+
+static const char *presetMenuName(int n)
+{
+  if(regionSetupPending)
+  {
+    if(!n) return("Skip");
+    n--;
+  }
+  return(presetCities[presetVisibleIndex(n)].name);
+}
+
+static void doPresets(int16_t enc)
+{
+  int count = presetMenuCount();
+  if(count) presetMenuIdx = wrap_range(presetMenuIdx, enc, 0, count - 1);
+}
+
+static void clickPresets(bool shortPress)
+{
+  char text[32];
+  int n = presetMenuIdx;
+
+  if(regionSetupPending)
+  {
+    regionSetupPending = false;
+    if(!n--)
+    {
+      statusShow("Setup complete", "Menu->Settings->Stations", 3000);
+      currentCmd = CMD_NONE;
+      return;
+    }
+  }
+
+  if(presetVisibleCount())
+  {
+    int city = presetVisibleIndex(n);
+    int count = presetLoad(city);
+    sprintf(text, "%d stations saved", count);
+    statusShow(presetCities[city].name, text, 3000);
+  }
+  currentCmd = CMD_NONE;
+}
+
+static void clickAutoStore()
+{
+  char text[32];
+  if(isSSB())
+  {
+    statusShow("Auto Store", "FM and AM only");
+    return;
+  }
+  statusShow("Auto Store", "Click to stop", 0);
+  drawScreen();
+  int n = autoStoreRun();
+  sprintf(text, "%d stations saved", n);
+  statusShow("Auto Store", text, 3000);
 }
 
 static void doTheme(int16_t enc)
@@ -1212,6 +1333,10 @@ static void clickMenu(int cmd, bool shortPress)
       currentCmd = CMD_SCAN;
       clickScan(true);
       break;
+
+    case MENU_AUTOSTORE:
+      clickAutoStore();
+      break;
   }
 }
 
@@ -1227,6 +1352,14 @@ static void clickSettings(int cmd, bool shortPress)
 
   switch(cmd)
   {
+    case MENU_REGION:
+      regionMenuIdx = regionIdx;
+      currentCmd = CMD_REGION;
+      break;
+    case MENU_PRESETS:
+      presetMenuIdx = 0;
+      currentCmd = CMD_PRESETS;
+      break;
     case MENU_BRIGHTNESS: currentCmd = CMD_BRT; break;
     case MENU_CALIBRATION:
       if(isSSB()) currentCmd = CMD_CAL;
@@ -1293,6 +1426,8 @@ bool doSideBar(uint16_t cmd, int16_t enc, int16_t enca)
     case CMD_BRT:        doBrt(enca);break;
     case CMD_CAL:        doCal(enca);break;
     case CMD_THEME:      doTheme(scrollDirection * enc);break;
+    case CMD_REGION:     doRegion(scrollDirection * enc);break;
+    case CMD_PRESETS:    doPresets(scrollDirection * enc);break;
     case CMD_UI:         doUILayout(scrollDirection * enc);break;
     case CMD_RDS:        doRDSMode(scrollDirection * enc);break;
     case CMD_MEMORY:     doMemory(scrollDirection * enca);break;
@@ -1343,6 +1478,8 @@ bool clickHandler(uint16_t cmd, bool shortPress)
     case CMD_SCAN:     clickScan(shortPress);break;
     case CMD_FREQ:     return(clickFreq(shortPress));
     case CMD_DATETIME: clickDateTime(shortPress);break;
+    case CMD_REGION:   clickRegion(shortPress);break;
+    case CMD_PRESETS:  clickPresets(shortPress);break;
     default:           return(false);
   }
 
@@ -1722,6 +1859,59 @@ static void drawTheme(int x, int y, int sx)
 
     spr.setTextDatum(MC_DATUM);
     spr.drawString(theme[abs((themeIdx+count+i)%count)].name, 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
+  }
+}
+
+static void drawRegion(int x, int y, int sx)
+{
+  drawCommon(settings[MENU_REGION], x, y, sx, true);
+
+  int count = getTotalRegions();
+  for(int i=-2 ; i<3 ; i++)
+  {
+    int idx = (regionMenuIdx + count + i) % count;
+    if(i==0) {
+      drawZoomedMenu(regions[idx].name);
+      spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
+    } else {
+      spr.setTextColor(TH.menu_item);
+    }
+
+    spr.setTextDatum(MC_DATUM);
+    spr.drawString(regions[idx].name, 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
+  }
+}
+
+static void drawPresets(int x, int y, int sx)
+{
+  drawCommon(settings[MENU_PRESETS], x, y, sx, true);
+
+  int count = presetMenuCount();
+  if(!count)
+  {
+    spr.setTextColor(TH.menu_item);
+    spr.setTextDatum(MC_DATUM);
+    spr.drawString("No presets", 40+x+(sx/2), 64+y, FONT_SMALL);
+    return;
+  }
+
+  for(int i=-2 ; i<3 ; i++)
+  {
+    // Do not wrap short lists around
+    int n = presetMenuIdx + i;
+    if(count>=5) n = (n + count) % count;
+    else if(n<0 || n>=count) continue;
+
+    const char *name = presetMenuName(n);
+    if(i==0) {
+      drawZoomedMenu(name);
+      spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
+    } else {
+      spr.setTextColor(TH.menu_item);
+    }
+
+    spr.setTextDatum(MC_DATUM);
+    spr.drawString(name, 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
   }
 }
 
@@ -2236,6 +2426,8 @@ void drawSideBar(uint16_t cmd, int x, int y, int sx)
     case CMD_BAND:       drawBand(x, y, sx);       break;
     case CMD_BANDWIDTH:  drawBandwidth(x, y, sx);  break;
     case CMD_THEME:      drawTheme(x, y, sx);      break;
+    case CMD_REGION:     drawRegion(x, y, sx);     break;
+    case CMD_PRESETS:    drawPresets(x, y, sx);    break;
     case CMD_UI:         drawUILayout(x, y, sx);   break;
     case CMD_VOLUME:     drawVolume(x, y, sx);     break;
     case CMD_AGC:        drawAgc(x, y, sx);        break;

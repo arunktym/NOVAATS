@@ -2,6 +2,7 @@
 #define UTILS_H
 
 #include "Common.h"
+#include <time.h>
 
 #define MUTE_FORCE   1
 #define MUTE_MAIN    2
@@ -41,6 +42,7 @@ bool statusTick(uint32_t now);
 extern char statusLines[2][96];
 
 // Wall clock functions
+bool dstActive(uint8_t rule, time_t utc, int8_t base);
 const char *clockGet();
 bool clockAvailable();
 bool clockGetHM(uint8_t *hours, uint8_t *minutes);
