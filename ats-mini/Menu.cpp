@@ -19,6 +19,10 @@
 #include "Banks.h"
 #include "Monitor.h"
 #include "Sun.h"
+#include "Propagation.h"
+#include "GreyLine.h"
+#include "History.h"
+#include "Weather.h"
 
 #include <time.h>
 
@@ -106,16 +110,19 @@ Band *getCurrentBand() { return(&bands[bandIdx]); }
 #define MENU_ETM          8
 #define MENU_MONITOR      9
 #define MENU_ONAIR       10
-#define MENU_LOGIT       11
-#define MENU_MEMORY      12
-#define MENU_FAVS        13
-#define MENU_SOUND       14
-#define MENU_SQUELCH     15
-#define MENU_BW          16
-#define MENU_AGC_ATT     17
-#define MENU_AVC         18
-#define MENU_SOFTMUTE    19
-#define MENU_SETTINGS    20
+#define MENU_DISCOVER    11
+#define MENU_PROPAGATION 12
+#define MENU_GREYLINE    13
+#define MENU_LOGIT       14
+#define MENU_MEMORY      15
+#define MENU_FAVS        16
+#define MENU_SOUND       17
+#define MENU_SQUELCH     18
+#define MENU_BW          19
+#define MENU_AGC_ATT     20
+#define MENU_AVC         21
+#define MENU_SOFTMUTE    22
+#define MENU_SETTINGS    23
 
 int8_t menuIdx = MENU_VOLUME;
 
@@ -132,6 +139,9 @@ static const char *menu[] =
   "ETM",
   "Monitor",
   "On Air",
+  "Discover",
+  "HF Cond.",
+  "Grey Line",
   "Log It",
   "Memory",
   "Favorites",
@@ -178,13 +188,16 @@ static const char *menu[] =
 #define MENU_CALIBRATION   27
 #define MENU_DSP_PATCHES   28
 #define MENU_LOADEIBI      29
-#define MENU_UPDATEFW      30
-#define MENU_USBMODE       31
-#define MENU_TCPMODE       32
-#define MENU_BLEMODE       33
-#define MENU_WIFIMODE      34
-#define MENU_TOUR          35
-#define MENU_ABOUT         36
+#define MENU_FOLLOWMODE    30
+#define MENU_FOLLOWS       31
+#define MENU_WEATHER       32
+#define MENU_UPDATEFW      33
+#define MENU_USBMODE       34
+#define MENU_TCPMODE       35
+#define MENU_BLEMODE       36
+#define MENU_WIFIMODE      37
+#define MENU_TOUR          38
+#define MENU_ABOUT         39
 
 
 static uint8_t updateFwIdx = 0;
@@ -224,6 +237,9 @@ static const char *settings[] =
   "Calibration",
   "DSP Patches",
   "Load EiBi",
+  "Follow Mode",
+  "Following",
+  "Weather",
   "Update FW",
   "USB Port",
   "TCP Port",
@@ -339,7 +355,7 @@ static bool settingsItemVisible(int idx)
   {
     case MENU_CALIBRATION: case MENU_DSP_PATCHES: case MENU_USBMODE: case MENU_TCPMODE:
     case MENU_SCROLL: case MENU_FM_STEREO: case MENU_TUNEACCEL: case MENU_INVERT:
-    case MENU_NIGHTBRT: case MENU_LOWBATT: case MENU_RDSAF:
+    case MENU_NIGHTBRT: case MENU_LOWBATT: case MENU_RDSAF: case MENU_FOLLOWMODE:
       return(false);
   }
   return(true);
@@ -551,6 +567,77 @@ static void doLowBatt(int16_t enc)
 static void doNightTheme(int16_t enc)
 {
   nightThemeIdx = wrap_range(nightThemeIdx, enc, 0, getTotalThemes());
+  prefsRequestSave(SAVE_SETTINGS);
+}
+
+//
+// Shortwave helpers: propagation, grey line, discover, following
+//
+static void clickPropagation(bool shortPress)
+{
+  if(shortPress || !propagation.valid)
+  {
+    if(getWiFiStatus() >= 2)
+    {
+      statusShow("HF conditions", "Fetching NOAA data...", 0);
+      drawScreen();
+      bool ok = propagationFetch();
+      statusShow(nullptr);
+      if(!ok) statusShow("HF conditions", "Fetch failed", 3000);
+    }
+    if(shortPress) return;
+  }
+  currentCmd = CMD_NONE;
+}
+
+static void clickDiscover()
+{
+  if(currentMode == FM) { statusShow("Discover", "AM and shortwave bands only"); return; }
+  if(!eibiAvailable()) { statusShow("Discover", "Load the EiBi schedule first"); return; }
+  if(!clockAvailable()) { statusShow("Discover", "Clock not set"); return; }
+  if(discoverStart()) currentCmd = CMD_DISCOVER;
+  else statusShow("Discover", "Nothing on air on this band now");
+}
+
+static void doDiscover(int16_t enc)
+{
+  discoverNext(enc > 0? 1 : -1);
+}
+
+static void clickDiscoverStop(bool shortPress)
+{
+  discoverStop();
+  statusShow("Discover", "Staying here", 2000);
+  currentCmd = CMD_NONE;
+}
+
+static uint8_t followMenuIdx = 0;
+static void doFollowMode(int16_t enc)
+{
+  followAutoTune = !followAutoTune;
+  prefsRequestSave(SAVE_SETTINGS);
+}
+
+static void doFollows(int16_t enc)
+{
+  if(followCount) followMenuIdx = wrap_range(followMenuIdx, enc, 0, followCount - 1);
+}
+
+static void clickFollows(bool shortPress)
+{
+  if(shortPress && followCount)
+  {
+    followRemove(followMenuIdx);
+    statusShow("Following", "Removed");
+    if(followMenuIdx >= followCount) followMenuIdx = 0;
+    return;
+  }
+  currentCmd = CMD_NONE;
+}
+
+static void doWeather(int16_t enc)
+{
+  weatherOn = !weatherOn;
   prefsRequestSave(SAVE_SETTINGS);
 }
 
@@ -1847,6 +1934,25 @@ static void clickMenu(int cmd, bool shortPress)
       monitorRun();
       break;
 
+    case MENU_DISCOVER:
+      clickDiscover();
+      break;
+
+    case MENU_PROPAGATION:
+      currentCmd = CMD_PROPAGATION;
+      if(!propagation.valid && getWiFiStatus() >= 2)
+      {
+        statusShow("HF conditions", "Fetching NOAA data...", 0);
+        drawScreen();
+        propagationFetch();
+        statusShow(nullptr);
+      }
+      break;
+
+    case MENU_GREYLINE:
+      currentCmd = CMD_GREYLINE;
+      break;
+
     case MENU_ONAIR:
       onAirCollect();
       currentCmd = CMD_ONAIR;
@@ -1891,6 +1997,9 @@ static void clickSettings(int cmd, bool shortPress)
     case MENU_NIGHTBRT:   currentCmd = CMD_NIGHTBRT; break;
     case MENU_RDSAF:      currentCmd = CMD_RDSAF; break;
     case MENU_LOWBATT:    currentCmd = CMD_LOWBATT; break;
+    case MENU_FOLLOWMODE: currentCmd = CMD_FOLLOWMODE; break;
+    case MENU_FOLLOWS:    followMenuIdx = 0; currentCmd = CMD_FOLLOWS; break;
+    case MENU_WEATHER:    currentCmd = CMD_WEATHER; break;
     case MENU_BANK:       bankMenuIdx = bankIdx; currentCmd = CMD_BANK; break;
     case MENU_CLOCK:      currentCmd = CMD_CLOCKMODE; break;
     case MENU_TUNEACCEL:  currentCmd = CMD_TUNEACCEL; break;
@@ -1976,6 +2085,10 @@ bool doSideBar(uint16_t cmd, int16_t enc, int16_t enca)
     case CMD_RDSAF:      doRdsAf(enc);break;
     case CMD_LOWBATT:    doLowBatt(enc);break;
     case CMD_FAVS:       doFavs(scrollDirection * enc);break;
+    case CMD_DISCOVER:   doDiscover(enc);break;
+    case CMD_FOLLOWMODE: doFollowMode(enc);break;
+    case CMD_FOLLOWS:    doFollows(scrollDirection * enc);break;
+    case CMD_WEATHER:    doWeather(enc);break;
     case CMD_ONAIR:      onAirScroll(scrollDirection * enc);break;
     case CMD_MENUSTYLE:  doMenuStyle(enc);break;
     case CMD_TUNEACCEL:  doTuneAccel(enc);break;
@@ -2038,7 +2151,16 @@ bool clickHandler(uint16_t cmd, bool shortPress)
     case CMD_BANK:     clickBank(shortPress);break;
     case CMD_ALARM:    clickAlarm(shortPress);break;
     case CMD_FAVS:     clickFavs(shortPress);break;
+    case CMD_PROPAGATION: clickPropagation(shortPress);break;
+    case CMD_GREYLINE: currentCmd = CMD_NONE;break;
+    case CMD_DISCOVER: clickDiscoverStop(shortPress);break;
+    case CMD_FOLLOWS:  clickFollows(shortPress);break;
     case CMD_ONAIR:
+      if(shortPress)
+      {
+        statusShow("Following", followAddSelected()? "Added: alert when on air" : "Already following or list full", 3000);
+        break;
+      }
       if(onAirTune())
       {
         clearStationInfo();
@@ -2966,6 +3088,52 @@ static void drawFavs(int x, int y, int sx)
   }
 }
 
+static void drawDiscover(int x, int y, int sx)
+{
+  char text[16];
+  drawCommon(menu[MENU_DISCOVER], x, y, sx);
+  sprintf(text, "%d/%d", onAirCount()? discoverIndex() + 1 : 0, onAirCount());
+  drawZoomedMenu(text);
+  spr.setTextDatum(MC_DATUM);
+  spr.setTextColor(TH.menu_param);
+  spr.drawString(text, 40+x+(sx/2), 52+y, FONT_LARGE);
+  spr.setTextColor(TH.menu_item);
+  spr.drawString("10 s each", 40+x+(sx/2), 76+y, FONT_SMALL);
+  spr.drawString("rotate: skip", 40+x+(sx/2), 90+y, FONT_SMALL);
+  spr.drawString("click: stay", 40+x+(sx/2), 104+y, FONT_SMALL);
+}
+
+static void drawFollows(int x, int y, int sx)
+{
+  drawCommon(settings[MENU_FOLLOWS], x, y, sx, true);
+  if(!followCount)
+  {
+    spr.setTextColor(TH.menu_item);
+    spr.setTextDatum(MC_DATUM);
+    spr.drawString("Press on an", 40+x+(sx/2), 56+y, FONT_SMALL);
+    spr.drawString("On Air entry", 40+x+(sx/2), 72+y, FONT_SMALL);
+    return;
+  }
+  for(int i=-2 ; i<3 ; i++)
+  {
+    int n = followMenuIdx + i;
+    if(followCount >= 5) n = (n + followCount) % followCount;
+    else if(n < 0 || n >= followCount) continue;
+    char buf[24];
+    snprintf(buf, sizeof(buf), "%.11s", follows[n].name);
+    if(i==0) {
+      char zoom[40];
+      snprintf(zoom, sizeof(zoom), "%u %s", follows[n].freq, follows[n].name);
+      drawZoomedMenu(zoom);
+      spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
+    } else {
+      spr.setTextColor(TH.menu_item);
+    }
+    spr.setTextDatum(MC_DATUM);
+    spr.drawString(buf, 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
+  }
+}
+
 static void drawNightBrt(int x, int y, int sx)
 {
   drawCommon(settings[MENU_NIGHTBRT], x, y, sx);
@@ -3178,13 +3346,23 @@ bool drawMenuValueHint(int x, int y)
       case MENU_AUTOSTORE: v = "Fill memories from this band"; break;
       case MENU_ETM:      v = "Easy tuning: scan, then step"; break;
       case MENU_MONITOR:  v = "Waterfall of the whole band"; break;
-      case MENU_ONAIR:    v = "Stations broadcasting now"; break;
+      case MENU_ONAIR:    v = "Stations on now (press: follow)"; break;
+      case MENU_DISCOVER: v = "Auto-tour the stations on air"; break;
+      case MENU_PROPAGATION: if(propagation.valid) sprintf(text, "SFI %u  Kp %.1f", propagation.sfi, propagation.kp); else v = "Band conditions (needs Wi-Fi)"; break;
+      case MENU_GREYLINE: v = "World map with day and night"; break;
       case MENU_LOGIT:    sprintf(text, "Save to DX log (%d entries)", dxLogCount()); break;
       case MENU_MEMORY:
       {
-        int used = 0;
-        for(int i=0 ; i<getTotalMemories() ; i++) if(getMemory(i).freq) used++;
-        sprintf(text, "%d of %d slots used", used, getTotalMemories());
+        uint8_t bestHour, avg, nowAvg;
+        int slot = currentMemorySlot();
+        if(slot >= 0 && historyBest(slot, &bestHour, &avg, &nowAvg))
+          sprintf(text, "Best heard around %02u:00 (avg %u)", bestHour, avg);
+        else
+        {
+          int used = 0;
+          for(int i=0 ; i<getTotalMemories() ; i++) if(getMemory(i).freq) used++;
+          sprintf(text, "%d of %d slots used", used, getTotalMemories());
+        }
         break;
       }
       case MENU_SOUND:    v = soundDesc[soundIdx]; break;
@@ -3238,6 +3416,9 @@ bool drawMenuValueHint(int x, int y)
       case MENU_RDSAF:      v = rdsAfFollow? "On: follow alternative freqs" : "Off"; break;
       case MENU_NIGHTBRT:   sprintf(text, "%u", nightBrt); break;
       case MENU_LOWBATT:    v = lowBattShutdown? "On: shut down when empty" : "Off"; break;
+      case MENU_FOLLOWMODE: v = followAutoTune? "Tune when a followed station starts" : "Notify only"; break;
+      case MENU_FOLLOWS:    sprintf(text, "%u followed (press: remove)", followCount); break;
+      case MENU_WEATHER:    if(!weatherOn) v = "Off"; else if(!weatherLine(text, sizeof(text))) v = "On (needs locator and Wi-Fi)"; break;
       case MENU_FM_STEREO:  v = fmStereoDesc[fmStereoIdx]; break;
       case MENU_FM_REGION:  v = fmRegions[FmRegionIdx].desc; break;
       case MENU_CALIBRATION: v = isSSB()? "SSB offset" : "SSB modes only"; break;
@@ -3294,6 +3475,10 @@ void drawSideBar(uint16_t cmd, int x, int y, int sx)
     case CMD_RDSAF:      drawToggle(MENU_RDSAF, rdsAfFollow, x, y, sx); break;
     case CMD_LOWBATT:    drawToggle(MENU_LOWBATT, lowBattShutdown, x, y, sx); break;
     case CMD_FAVS:       drawFavs(x, y, sx);       break;
+    case CMD_DISCOVER:   drawDiscover(x, y, sx);   break;
+    case CMD_FOLLOWS:    drawFollows(x, y, sx);    break;
+    case CMD_FOLLOWMODE: drawToggle(MENU_FOLLOWMODE, followAutoTune, x, y, sx); break;
+    case CMD_WEATHER:    drawToggle(MENU_WEATHER, weatherOn, x, y, sx); break;
     case CMD_MENUSTYLE:  drawMenuStyle(x, y, sx);  break;
     case CMD_TUNEACCEL:  drawToggle(MENU_TUNEACCEL, tuneAccel, x, y, sx); break;
     case CMD_BATTERY:    drawToggle(MENU_BATTERY, battPercent, x, y, sx); break;

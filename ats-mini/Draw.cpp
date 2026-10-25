@@ -7,6 +7,8 @@
 #include "Draw.h"
 #include "Screens.h"
 #include "OnAir.h"
+#include "Propagation.h"
+#include "GreyLine.h"
 
 //
 // Draw preferences write indicator
@@ -461,6 +463,16 @@ void drawScreen()
   if(currentCmd==CMD_ONAIR)
   {
     drawOnAir();
+    return;
+  }
+  if(currentCmd==CMD_PROPAGATION)
+  {
+    drawPropagation();
+    return;
+  }
+  if(currentCmd==CMD_GREYLINE)
+  {
+    drawGreyLine();
     return;
   }
 

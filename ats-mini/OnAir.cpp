@@ -151,3 +151,120 @@ void drawOnAir()
   spr.drawString(text, DISPLAY_WIDTH - 8, DISPLAY_HEIGHT - 1, FONT_SMALL);
   spr.pushSprite(0, 0);
 }
+
+//
+// Station alarms
+//
+#include "Storage.h"
+FollowEntry follows[FOLLOW_MAX];
+uint8_t followCount = 0;
+bool followAutoTune = false;
+static uint8_t followOnAirMask = 0;
+
+int followIsFollowed(uint16_t freq, const char *name)
+{
+  for(int i=0 ; i<followCount ; i++)
+    if(follows[i].freq == freq && !strncmp(follows[i].name, name, sizeof(follows[i].name) - 1)) return(i);
+  return(-1);
+}
+
+bool followAddSelected()
+{
+  if(!count || followCount >= FOLLOW_MAX) return(false);
+  if(followIsFollowed(entries[selected].freq, entries[selected].name) >= 0) return(false);
+  follows[followCount].freq = entries[selected].freq;
+  strncpy(follows[followCount].name, entries[selected].name, sizeof(follows[0].name) - 1);
+  follows[followCount].name[sizeof(follows[0].name) - 1] = 0;
+  followOnAirMask |= 1 << followCount;   // Already on air now: do not alert immediately
+  followCount++;
+  prefsRequestSave(SAVE_SETTINGS);
+  return(true);
+}
+
+bool followRemove(int idx)
+{
+  if(idx < 0 || idx >= followCount) return(false);
+  for(int i=idx ; i<followCount-1 ; i++) follows[i] = follows[i+1];
+  followCount--;
+  prefsRequestSave(SAVE_SETTINGS);
+  return(true);
+}
+
+bool followTick()
+{
+  uint8_t hour, minute;
+  if(!followCount || !eibiAvailable() || !clockGetHM(&hour, &minute)) return(false);
+  bool redraw = false;
+  for(int i=0 ; i<followCount ; i++)
+  {
+    // On air now if the schedule has this station at this frequency at this time
+    size_t offset = (size_t)-1;
+    const StationSchedule *s = eibiLookup(follows[i].freq, hour, minute, &offset);
+    bool onAir = false;
+    for(int guard=0 ; s && guard<40 ; guard++)
+    {
+      if(!strncmp(s->name, follows[i].name, sizeof(follows[i].name) - 1)) { onAir = true; break; }
+      s = eibiAtSameFreq(hour, minute, &offset, false);
+    }
+    bool was = followOnAirMask & (1 << i);
+    if(onAir && !was)
+    {
+      char text[40];
+      snprintf(text, sizeof(text), "%u kHz  %s", follows[i].freq, follows[i].name);
+      if(followAutoTune && currentMode != FM && currentCmd == CMD_NONE)
+      {
+        updateFrequency((uint32_t)follows[i].freq * 1000, false);
+        clearStationInfo();
+        identifyFrequency(currentFrequency);
+        statusShow("Now on air, tuned", text, 15000);
+      }
+      else statusShow("Now on air", text, 30000);
+      if(sleepOn()) sleepOn(false);
+      redraw = true;
+    }
+    if(onAir) followOnAirMask |= 1 << i; else followOnAirMask &= ~(1 << i);
+  }
+  return(redraw);
+}
+
+//
+// Discover mode
+//
+static bool discovering = false;
+static uint32_t discoverSince = 0;
+#define DISCOVER_DWELL 10000
+
+bool discoverActive() { return(discovering); }
+int discoverIndex() { return(selected); }
+
+bool discoverStart()
+{
+  if(onAirCollect() <= 0) { discovering = false; return(false); }
+  selected = 0;
+  discovering = true;
+  discoverSince = millis();
+  onAirTune();
+  clearStationInfo();
+  identifyFrequency(currentFrequency);
+  return(true);
+}
+
+void discoverStop() { discovering = false; }
+
+void discoverNext(int16_t dir)
+{
+  if(!discovering || !count) return;
+  onAirScroll(dir);
+  onAirTune();
+  clearStationInfo();
+  identifyFrequency(currentFrequency);
+  discoverSince = millis();
+}
+
+bool discoverTick()
+{
+  if(!discovering) return(false);
+  if(millis() - discoverSince < DISCOVER_DWELL) return(false);
+  discoverNext(1);
+  return(true);
+}

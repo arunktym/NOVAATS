@@ -179,6 +179,6 @@ NOVAATS-specific sources in `ats-mini/`:
 
 NOVAATS is a fork of the esp32-si4732 ATS Mini firmware by Max Arnold (R9UCL),
 Marat Fayzullin, Goshante, G8PTN (Dave), Sunnygold, Ralph Xavier, Volos Projects and
-PU2CLR (Ricardo Caratti). NOVAATS edition by Arun (arunktym).
+PU2CLR (Ricardo Caratti). NOVAATS is a Pentapod open-source project, maintained by Arun (arunktym).
 
 Released under the MIT licence, see [LICENSE](LICENSE).

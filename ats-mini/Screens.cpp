@@ -6,6 +6,7 @@
 #include "Draw.h"
 #include "Region.h"
 #include "Sun.h"
+#include "Weather.h"
 
 static const char *const weekdayNames[] = { "", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
 static const char *const monthNames[]   = { "", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
@@ -33,7 +34,7 @@ void drawNovaatsSplash()
   // Tagline and version
   spr.setTextDatum(MC_DATUM);
   spr.setTextColor(0xBDF7);
-  spr.drawString("pocket receiver firmware", DISPLAY_WIDTH / 2, 112, FONT_SMALL);
+  spr.drawString("pocket receiver firmware by Pentapod", DISPLAY_WIDTH / 2, 112, FONT_SMALL);
   spr.setTextColor(0x7BEF);
   spr.drawString(getVersion(true), DISPLAY_WIDTH / 2, 150, FONT_SMALL);
 
@@ -108,6 +109,17 @@ void drawClockScreen(bool force)
   spr.setTextDatum(MC_DATUM);
   spr.setTextColor(TH.text_muted);
   spr.drawString(text, DISPLAY_WIDTH / 2, 136, FONT_SMALL);
+
+  // Weather replaces the station line when available; the station moves up a little
+  char wx[48];
+  if(weatherLine(wx, sizeof(wx)))
+  {
+    spr.setTextColor(TH.text);
+    spr.drawString(wx, DISPLAY_WIDTH / 2, 156, FONT_SMALL);
+    spr.setTextColor(TH.text_muted);
+    spr.pushSprite(0, 0);
+    return;
+  }
 
   const char *station = getStationName();
   if(*station == 0xFF) station++;

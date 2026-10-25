@@ -34,7 +34,10 @@
 #define CMD_ONAIR      0x1F00 // |
 #define CMD_ETM        0x1F80 // |
 #define CMD_MONITOR    0x1FC0 // |
-#define CMD_FAVS       0x1FE0 //-+
+#define CMD_FAVS       0x1FE0 // |
+#define CMD_PROPAGATION 0x1FF0 // |
+#define CMD_GREYLINE   0x1FF4 // |
+#define CMD_DISCOVER   0x1FF8 //-+
 #define CMD_SETTINGS   0x2000 //-SETTINGS MODE starts here
 #define CMD_BRT        0x2100 // |
 #define CMD_CAL        0x2200 // |
@@ -72,7 +75,10 @@
 #define CMD_NIGHTTHEME 0x4200 // |
 #define CMD_RDSAF      0x4300 // |
 #define CMD_NIGHTBRT   0x4400 // |
-#define CMD_LOWBATT    0x4500 //-+
+#define CMD_LOWBATT    0x4500 // |
+#define CMD_FOLLOWMODE 0x4600 // |
+#define CMD_FOLLOWS    0x4700 // |
+#define CMD_WEATHER    0x4800 //-+
 
 // UI Layouts
 #define UI_DEFAULT  0

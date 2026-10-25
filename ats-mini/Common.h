@@ -25,7 +25,7 @@ static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px
 #define AUTHORS_LINE2  "Volos Projects, Ralph Xavier, Sunnygold,"
 #define AUTHORS_LINE3  "Goshante, G8PTN (Dave), R9UCL (Max Arnold),"
 #define AUTHORS_LINE4  "Marat Fayzullin"
-#define AUTHORS_LINE5  "NOVAATS edition: Arun (arunktym)"
+#define AUTHORS_LINE5  "NOVAATS by Pentapod - Arun (arunktym)"
 
 #define VER_APP        245  // Upstream firmware version this build is based on
 #define VER_NOVAATS         1  // NOVAATS edition release number

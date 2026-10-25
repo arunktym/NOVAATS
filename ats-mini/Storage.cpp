@@ -6,6 +6,8 @@
 #include "Region.h"
 #include "Banks.h"
 #include "Sun.h"
+#include "OnAir.h"
+#include "Weather.h"
 #include "Memories.h"
 #include <LittleFS.h>
 #include "nvs_flash.h"
@@ -229,6 +231,9 @@ void prefsSave(uint32_t items)
     prefs.putUShort("DayBrt",     dayBrt);         // Brightness to restore at sunrise
     prefs.putBool("LowBattOff",   lowBattShutdown); // Protective shutdown
     prefs.putBytes("Favs",        favMask, sizeof(favMask)); // Favourite slots
+    prefs.putBytes("Follows",     follows, sizeof(FollowEntry) * followCount); // Followed stations
+    prefs.putBool("FollowTune",   followAutoTune); // Tune when a followed station starts
+    prefs.putBool("Weather",      weatherOn);      // Weather on the clock screen
     for(int i=0 ; i<BANK_COUNT ; i++) { char key[12]; sprintf(key, "BankName%d", i); prefs.putString(key, bankNames[i]); }
     prefs.putUChar("RDSMode",     rdsModeIdx);     // RDS mode
     prefs.putUChar("SleepMode",   sleepModeIdx);   // Sleep mode
@@ -335,6 +340,17 @@ bool prefsLoad(uint32_t items)
     dayBrt         = prefs.getUShort("DayBrt", dayBrt);         // Day brightness
     lowBattShutdown = prefs.getBool("LowBattOff", lowBattShutdown); // Protective shutdown
     if(prefs.getBytesLength("Favs") == sizeof(favMask)) prefs.getBytes("Favs", favMask, sizeof(favMask));
+    {
+      size_t len = prefs.getBytesLength("Follows");
+      followCount = 0;
+      if(len && len % sizeof(FollowEntry) == 0 && len <= sizeof(follows))
+      {
+        prefs.getBytes("Follows", follows, len);
+        followCount = len / sizeof(FollowEntry);
+      }
+    }
+    followAutoTune = prefs.getBool("FollowTune", followAutoTune);
+    weatherOn      = prefs.getBool("Weather", weatherOn);
     for(int i=0 ; i<BANK_COUNT ; i++) { char key[12]; sprintf(key, "BankName%d", i); prefs.getString(key, bankNames[i], sizeof(bankNames[i])); }
     rdsModeIdx     = prefs.getUChar("RDSMode", rdsModeIdx);     // RDS mode
     sleepModeIdx   = prefs.getUChar("SleepMode", sleepModeIdx); // Sleep mode

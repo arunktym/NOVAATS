@@ -11,6 +11,9 @@
 #include "Presets.h"
 #include "Screens.h"
 #include "Sun.h"
+#include "Weather.h"
+#include "OnAir.h"
+#include "History.h"
 #include "Memories.h"
 #include "Patches.h"
 #include "Draw.h"
@@ -206,6 +209,7 @@ void setup()
 
   // Initialize flash file system
   diskInit();
+  historyInit();
 
   if(!ESP.getPsramSize() || !memoriesInit()) {
     ledcWrite(PIN_LCD_BL, 255);       // Default value 255 = 100%
@@ -858,8 +862,8 @@ void loop()
   // Disable commands control. The first-boot region setup stays open until a region is chosen.
   if((currentTime - elapsedCommand) > ELAPSED_COMMAND)
   {
-    if(currentCmd != CMD_NONE && currentCmd != CMD_SEEK && currentCmd != CMD_SCAN && currentCmd != CMD_MEMORY && currentCmd != CMD_ETM &&
-       currentCmd != CMD_TOUR && currentCmd != CMD_ONAIR &&
+    if(currentCmd != CMD_NONE && currentCmd != CMD_SEEK && currentCmd != CMD_SCAN && currentCmd != CMD_MEMORY && currentCmd != CMD_ETM && currentCmd != CMD_DISCOVER &&
+       currentCmd != CMD_TOUR && currentCmd != CMD_ONAIR && currentCmd != CMD_PROPAGATION && currentCmd != CMD_GREYLINE &&
        !(regionSetupPending && (currentCmd == CMD_REGION || currentCmd == CMD_PRESETS)))
     {
       currentCmd = CMD_NONE;
@@ -923,14 +927,19 @@ void loop()
     uint8_t themeBefore = themeIdx;
     sunTick();
     needRedraw |= themeIdx != themeBefore;
+    historyTick();
+    needRedraw |= followTick();
+    weatherTick();
   }
+  if(currentCmd == CMD_DISCOVER) needRedraw |= discoverTick();
+  else if(discoverActive()) discoverStop();
 
   // Periodically refresh the main screen
   // This covers the case where there is nothing else triggering a refresh
   if(needRedraw) background_timer = currentTime;
   if((currentTime - background_timer) > BACKGROUND_REFRESH_TIME)
   {
-    if(currentCmd == CMD_NONE) needRedraw = true;
+    if(currentCmd == CMD_NONE || currentCmd == CMD_GREYLINE || currentCmd == CMD_DISCOVER) needRedraw = true;
     background_timer = currentTime;
   }
 
