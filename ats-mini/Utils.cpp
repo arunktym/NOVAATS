@@ -126,7 +126,7 @@ const char *getVersion(bool shorter)
     shorter ? "" : " ",
     VER_APP / 100,
     VER_APP % 100,
-    VER_PLUS,
+    VER_ORIO,
     __DATE__
   );
 

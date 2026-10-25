@@ -8,7 +8,7 @@ setup flow, country-aware defaults, ready-made station lists, and more themes. P
 region once and the radio configures its FM and MW bands, de-emphasis, RDS style and
 clock for where you live. Choose **World** to keep the original wide-open behaviour.
 
-## What's new in Plus
+## What's new in NOVAATS
 
 | Feature | What it does |
 |---------|--------------|
@@ -22,7 +22,7 @@ clock for where you live. Choose **World** to keep the original wide-open behavi
 Everything else, including Wi-Fi OTA updates, the web interface, Bluetooth remotes, EiBi
 shortwave schedules, DSP patches, memories and the two UI layouts, works exactly as in
 the original firmware. The [upstream user manual](https://esp32-si4732.github.io/ats-mini/manual.html)
-still applies, and the Plus-specific additions are described in [docs/source/manual.md](docs/source/manual.md).
+still applies, and the NOVAATS-specific additions are described in [docs/source/manual.md](docs/source/manual.md).
 
 ## Regions
 
@@ -95,7 +95,7 @@ is an Intel binary, so Rosetta must be installed first.
 
 ## Project layout
 
-Plus-specific sources in `ats-mini/`:
+NOVAATS-specific sources in `ats-mini/`:
 
 * `Region.h/.cpp` – region profiles and the daylight-saving rule identifiers
 * `Presets.h/.cpp` – city station lists

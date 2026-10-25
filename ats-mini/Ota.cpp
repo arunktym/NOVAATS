@@ -265,7 +265,7 @@ static bool otaDownloadLatest(bool install)
     return otaFail("Unexpected release version.");
   unsigned version = (major * 100 + minor) * 100 + plus;
   ota.latestVersion = version;
-  const bool newer = version > (unsigned)VER_APP * 100 + VER_PLUS;
+  const bool newer = version > (unsigned)VER_APP * 100 + VER_NOVAATS;
   if(!newer || !install)
   {
     ota.phase = newer? OTA_AVAILABLE : OTA_CURRENT;

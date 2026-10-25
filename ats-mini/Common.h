@@ -18,8 +18,8 @@ static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px
 
 #define RECEIVER_DESC  "ESP32-SI4732 Receiver"
 #define RECEIVER_NAME  "NOVAATS"
-#define FIRMWARE_URL   "https://github.com/arunktym/NOVAATS"
-#define MANUAL_URL     "https://github.com/arunktym/NOVAATS#readme"
+#define FIRMWARE_URL   "https://github.com/arunktym/novaats"
+#define MANUAL_URL     "https://github.com/arunktym/novaats#readme"
 #define UPSTREAM_URL   "https://github.com/esp32-si4732/ats-mini"
 #define AUTHORS_LINE1  "Authors: PU2CLR (Ricardo Caratti),"
 #define AUTHORS_LINE2  "Volos Projects, Ralph Xavier, Sunnygold,"
@@ -28,7 +28,7 @@ static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px
 #define AUTHORS_LINE5  "NOVAATS edition: Arun (arunktym)"
 
 #define VER_APP        245  // Upstream firmware version this build is based on
-#define VER_PLUS         1  // NOVAATS edition release number
+#define VER_NOVAATS         1  // NOVAATS edition release number
 #define VER_OTA          1  // OTA compatibility; bump when a full USB flash is required
 #define VER_SETTINGS    80  // Settings version
 #define VER_MEMORIES    80  // Memories version
