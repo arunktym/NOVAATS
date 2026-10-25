@@ -8,6 +8,8 @@
 #define BANK_COUNT 3
 
 extern uint8_t bankIdx;
+extern char bankNames[BANK_COUNT][12];
+const char *bankName(uint8_t idx);
 int getTotalBanks();
 
 // Save the current memories into the current bank, then load another one

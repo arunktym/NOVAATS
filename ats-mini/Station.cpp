@@ -113,6 +113,7 @@ uint16_t getRdsPiCode()
 
 void clearStationInfo()
 {
+  rdsAfReset();
   bufStationName[0] = '\0';
   bufProgramInfo[0] = '\0';
   bufRadioText[0]   = '\0'; // Multiline!
@@ -226,6 +227,96 @@ static bool showRdsTime()
   return(rx.getRdsUTCEpoch(&epoch) && clockSetEpoch(epoch));
 }
 
+//
+// RDS alternative frequencies (group 0A) for the station being received
+//
+#define AF_MAX 24
+static uint8_t afList[AF_MAX];
+static uint8_t afCount = 0;
+static uint16_t afPi = 0;
+static uint32_t afWeakSince = 0;
+static uint32_t afLastTry = 0;
+bool rdsAfFollow = false;
+
+void rdsAfReset()
+{
+  afCount = 0;
+  afPi = 0;
+  afWeakSince = 0;
+}
+
+static void rdsAfCollect()
+{
+  uint8_t a, b;
+  if(!rx.getRdsAlternativeFrequencies(&a, &b)) return;
+  uint16_t pi = rx.getRdsPI();
+  if(pi != afPi) { afCount = 0; afPi = pi; }
+  uint8_t codes[2] = { a, b };
+  for(int i=0 ; i<2 ; i++)
+  {
+    uint8_t code = codes[i];
+    if(code < 1 || code > 204) continue;                 // Fillers and "number of AFs" markers
+    uint32_t freq = 87500000UL + (uint32_t)(code - 1) * 100000UL;
+    if(freq == currentFrequency) continue;
+    bool known = false;
+    for(int k=0 ; k<afCount ; k++) if(afList[k] == code) { known = true; break; }
+    if(!known && afCount < AF_MAX) afList[afCount++] = code;
+  }
+}
+
+// Try the alternative frequencies when the current one has been weak for a while.
+// Returns true if the frequency changed.
+bool rdsAfTick()
+{
+  if(!rdsAfFollow || currentMode != FM || !afCount || !afPi) return(false);
+  uint32_t now = millis();
+
+  if(rssi >= 12) { afWeakSince = 0; return(false); }
+  if(!afWeakSince) { afWeakSince = now; return(false); }
+  if(now - afWeakSince < 6000 || now - afLastTry < 20000) return(false);
+  afLastTry = now;
+
+  uint32_t home = currentFrequency;
+  uint8_t homeRssi = rssi;
+  uint16_t pi = afPi;
+  uint32_t bestFreq = 0;
+  uint8_t bestRssi = homeRssi + 6;   // Only move for a clear improvement
+
+  muteOn(MUTE_TEMP, true);
+  for(int i=0 ; i<afCount ; i++)
+  {
+    uint32_t freq = 87500000UL + (uint32_t)(afList[i] - 1) * 100000UL;
+    if(!isFreqInBand(getCurrentBand(), freq)) continue;
+    rx.setFrequency(freqFromHz(freq, FM));
+    delay(120);
+    rx.getCurrentReceivedSignalQuality();
+    uint8_t r = rx.getCurrentRSSI();
+    if(r <= bestRssi) continue;
+    // Confirm it is the same station: wait briefly for a PI code
+    uint16_t seenPi = 0;
+    for(int w=0 ; w<8 && !seenPi ; w++)
+    {
+      delay(60);
+      rx.getRdsStatus();
+      if(rx.getNumRdsFifoUsed()) seenPi = rx.getRdsPI();
+    }
+    if(seenPi == pi) { bestRssi = r; bestFreq = freq; }
+  }
+
+  if(bestFreq)
+  {
+    updateFrequency(bestFreq, false);
+    afWeakSince = 0;
+    char text[32];
+    snprintf(text, sizeof(text), "AF -> %.1f MHz", bestFreq / 1000000.0);
+    statusShow("Weak signal", text, 3000);
+  }
+  else
+    rx.setFrequency(freqFromHz(home, FM));
+  muteOn(MUTE_TEMP, false);
+  return(bestFreq != 0);
+}
+
 bool checkRds()
 {
   static constexpr uint8_t RDS_MAX_GROUPS_PER_CHECK = 25;
@@ -242,6 +333,7 @@ bool checkRds()
     // Empty responses may retain event flags and stale A/B blocks.
     if(!count) break;
 
+    rdsAfCollect();
     needRedraw |= (mode & RDS_PS) && showStationName(rx.getRdsStationName());
     needRedraw |= (mode & RDS_RT) && showRadioText(rx.getRdsVersionCode()? rx.getRdsText2B() : rx.getRdsText2A());
     needRedraw |= (mode & RDS_PI) && showRdsPiCode(rx.getRdsPI());

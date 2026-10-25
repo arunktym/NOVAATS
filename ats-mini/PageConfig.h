@@ -14,6 +14,10 @@ static const char pageConfig[] PROGMEM = R"HTML(<H1>{{title}}</H1>
     <TR><TD CLASS="LABEL">UTC Date/Time</TD><TD><INPUT TYPE="TEXT" ID="datetime" NAME="datetime" PLACEHOLDER="YYYY-mm-dd HH:MM:SS"></TD></TR>
     <TR><TD CLASS="LABEL">Time Zone</TD><TD><SELECT ID="utcoffset" NAME="utcoffset">{{{utc_options}}}</SELECT></TD></TR>
     <TR><TD CLASS="LABEL">Locator</TD><TD><INPUT TYPE="TEXT" NAME="locator" VALUE="{{locator}}" MAXLENGTH="6" PLACEHOLDER="e.g. QF56od"><BR><SMALL>Maidenhead grid square (4 or 6 characters) for sunrise/sunset and the automatic night theme. Leave empty to disable.</SMALL></TD></TR>
+    <TR><TH COLSPAN="2" CLASS="HEADING">Memory Banks</TH></TR>
+    <TR><TD CLASS="LABEL">Bank 1 Name</TD><TD><INPUT TYPE="TEXT" NAME="bankname0" VALUE="{{bank0}}" MAXLENGTH="11"></TD></TR>
+    <TR><TD CLASS="LABEL">Bank 2 Name</TD><TD><INPUT TYPE="TEXT" NAME="bankname1" VALUE="{{bank1}}" MAXLENGTH="11"></TD></TR>
+    <TR><TD CLASS="LABEL">Bank 3 Name</TD><TD><INPUT TYPE="TEXT" NAME="bankname2" VALUE="{{bank2}}" MAXLENGTH="11"><BR><SMALL>Shown in Settings &rarr; Mem Bank. Leave empty for Bank 1/2/3.</SMALL></TD></TR>
     <TR><TH COLSPAN="2" CLASS="HEADING">UI</TH></TR>
     <TR><TD CLASS="LABEL">UI Layout</TD><TD><SELECT NAME="uilayout">{{{layout_options}}}</SELECT></TD></TR>
     <TR><TD CLASS="LABEL">Theme</TD><TD><SELECT NAME="theme">{{{theme_options}}}</SELECT></TD></TR>

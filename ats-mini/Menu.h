@@ -33,7 +33,8 @@
 #define CMD_SOUND      0x1E00 // |
 #define CMD_ONAIR      0x1F00 // |
 #define CMD_ETM        0x1F80 // |
-#define CMD_MONITOR    0x1FC0 //-+
+#define CMD_MONITOR    0x1FC0 // |
+#define CMD_FAVS       0x1FE0 //-+
 #define CMD_SETTINGS   0x2000 //-SETTINGS MODE starts here
 #define CMD_BRT        0x2100 // |
 #define CMD_CAL        0x2200 // |
@@ -68,7 +69,10 @@
 #define CMD_SEEKSENS   0x3F00 // |
 #define CMD_BANK       0x4000 // |
 #define CMD_ALARM      0x4100 // |
-#define CMD_NIGHTTHEME 0x4200 //-+
+#define CMD_NIGHTTHEME 0x4200 // |
+#define CMD_RDSAF      0x4300 // |
+#define CMD_NIGHTBRT   0x4400 // |
+#define CMD_LOWBATT    0x4500 //-+
 
 // UI Layouts
 #define UI_DEFAULT  0
@@ -168,6 +172,9 @@ const char *getCurrentUTCOffsetName();
 void startTour();
 void applyDisplayInvert();
 void alarmTick();
+extern uint8_t favMask[13];
+bool favIsSet(int slot);
+void favSet(int slot, bool on);
 bool drawMenuValueHint(int x, int y);
 extern uint8_t soundIdx;
 extern const char *const soundDesc[];

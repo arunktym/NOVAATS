@@ -24,6 +24,8 @@
 
 static void setBandwidth();
 static inline int wrap_range(int v, int enc, int vMin, int vMax);
+static inline int clamp_range(int v, int enc, int vMin, int vMax);
+bool tuneToMemory(const Memory *memory);
 
 //
 // Bands Menu
@@ -106,13 +108,14 @@ Band *getCurrentBand() { return(&bands[bandIdx]); }
 #define MENU_ONAIR       10
 #define MENU_LOGIT       11
 #define MENU_MEMORY      12
-#define MENU_SOUND       13
-#define MENU_SQUELCH     14
-#define MENU_BW          15
-#define MENU_AGC_ATT     16
-#define MENU_AVC         17
-#define MENU_SOFTMUTE    18
-#define MENU_SETTINGS    19
+#define MENU_FAVS        13
+#define MENU_SOUND       14
+#define MENU_SQUELCH     15
+#define MENU_BW          16
+#define MENU_AGC_ATT     17
+#define MENU_AVC         18
+#define MENU_SOFTMUTE    19
+#define MENU_SETTINGS    20
 
 int8_t menuIdx = MENU_VOLUME;
 
@@ -131,6 +134,7 @@ static const char *menu[] =
   "On Air",
   "Log It",
   "Memory",
+  "Favorites",
   "Sound",
   "Squelch",
   "Bandwidth",
@@ -158,26 +162,29 @@ static const char *menu[] =
 #define MENU_OFFTIMER      11
 #define MENU_THEME         12
 #define MENU_NIGHTTHEME    13
-#define MENU_UI            14
-#define MENU_INVERT        15
-#define MENU_ZOOM          16
-#define MENU_SCROLL        17
-#define MENU_TUNEACCEL     18
-#define MENU_SEEKSENS      19
-#define MENU_BATTERY       20
-#define MENU_RDS           21
-#define MENU_FM_STEREO     22
-#define MENU_FM_REGION     23
-#define MENU_CALIBRATION   24
-#define MENU_DSP_PATCHES   25
-#define MENU_LOADEIBI      26
-#define MENU_UPDATEFW      27
-#define MENU_USBMODE       28
-#define MENU_TCPMODE       29
-#define MENU_BLEMODE       30
-#define MENU_WIFIMODE      31
-#define MENU_TOUR          32
-#define MENU_ABOUT         33
+#define MENU_NIGHTBRT      14
+#define MENU_UI            15
+#define MENU_INVERT        16
+#define MENU_ZOOM          17
+#define MENU_SCROLL        18
+#define MENU_TUNEACCEL     19
+#define MENU_SEEKSENS      20
+#define MENU_BATTERY       21
+#define MENU_LOWBATT       22
+#define MENU_RDS           23
+#define MENU_RDSAF         24
+#define MENU_FM_STEREO     25
+#define MENU_FM_REGION     26
+#define MENU_CALIBRATION   27
+#define MENU_DSP_PATCHES   28
+#define MENU_LOADEIBI      29
+#define MENU_UPDATEFW      30
+#define MENU_USBMODE       31
+#define MENU_TCPMODE       32
+#define MENU_BLEMODE       33
+#define MENU_WIFIMODE      34
+#define MENU_TOUR          35
+#define MENU_ABOUT         36
 
 
 static uint8_t updateFwIdx = 0;
@@ -201,6 +208,7 @@ static const char *settings[] =
   "Off Timer",
   "Theme",
   "Night Theme",
+  "Night Brt",
   "UI Layout",
   "Invert",
   "Zoom Menu",
@@ -208,7 +216,9 @@ static const char *settings[] =
   "Tune Accel",
   "Seek Sens.",
   "Battery",
+  "Low Batt Off",
   "RDS",
+  "RDS AF",
   "FM Stereo",
   "FM Region",
   "Calibration",
@@ -329,6 +339,7 @@ static bool settingsItemVisible(int idx)
   {
     case MENU_CALIBRATION: case MENU_DSP_PATCHES: case MENU_USBMODE: case MENU_TCPMODE:
     case MENU_SCROLL: case MENU_FM_STEREO: case MENU_TUNEACCEL: case MENU_INVERT:
+    case MENU_NIGHTBRT: case MENU_LOWBATT: case MENU_RDSAF:
       return(false);
   }
   return(true);
@@ -471,7 +482,10 @@ static void clickEtmScan()
 //
 uint16_t alarmMinutes = 7 * 60;
 bool alarmOn = false;
-static uint8_t alarmField = 0;       // 0 = hour, 1 = minute, 2 = on/off
+uint8_t alarmSlot = 0;
+uint16_t nightBrt = 40;
+uint16_t dayBrt = 0;
+static uint8_t alarmField = 0;       // 0 = hour, 1 = minute, 2 = on/off, 3 = memory
 static int alarmLastMinute = -1;
 
 static void doAlarm(int16_t enc)
@@ -481,14 +495,15 @@ static void doAlarm(int16_t enc)
   {
     case 0: h = wrap_range(h, enc, 0, 23); break;
     case 1: mi = wrap_range(mi, enc, 0, 59); break;
-    default: if(enc) alarmOn = !alarmOn; break;
+    case 2: if(enc) alarmOn = !alarmOn; break;
+    default: alarmSlot = wrap_range(alarmSlot, enc, 0, getTotalMemories()); break;
   }
   alarmMinutes = h * 60 + mi;
 }
 
 static void clickAlarm(bool shortPress)
 {
-  if(!shortPress) { alarmField = (alarmField + 1) % 3; return; }
+  if(!shortPress) { alarmField = (alarmField + 1) % 4; return; }
   prefsRequestSave(SAVE_SETTINGS);
   statusShow("Alarm", alarmOn? "Set" : "Off");
   currentCmd = CMD_NONE;
@@ -505,9 +520,32 @@ void alarmTick()
   if(minute != alarmMinutes) return;
 
   if(sleepOn()) sleepOn(false);
+  if(alarmSlot)
+  {
+    Memory mem = getMemory(alarmSlot - 1);
+    if(mem.freq) tuneToMemory(&mem);
+  }
   if(muteOn(MUTE_MAIN)) muteOn(MUTE_MAIN, false);
   if(volume < 25) { volume = 25; rx.setVolume(volume); }
   statusShow("Alarm", "Good morning!", 60000);
+}
+
+static void doNightBrt(int16_t enc)
+{
+  nightBrt = clamp_range(nightBrt, enc * 5, 10, 255);
+  prefsRequestSave(SAVE_SETTINGS);
+}
+
+static void doRdsAf(int16_t enc)
+{
+  rdsAfFollow = !rdsAfFollow;
+  prefsRequestSave(SAVE_SETTINGS);
+}
+
+static void doLowBatt(int16_t enc)
+{
+  lowBattShutdown = !lowBattShutdown;
+  prefsRequestSave(SAVE_SETTINGS);
 }
 
 static void doNightTheme(int16_t enc)
@@ -520,6 +558,90 @@ static void doSound(int16_t enc)
 {
   soundIdx = wrap_range(soundIdx, enc, 0, LAST_ITEM(soundDesc));
   applySoundProfile();
+}
+
+// In the Simple style only broadcast bands are offered
+static bool bandVisible(int idx)
+{
+  if(!simpleMenu) return(true);
+  const char *n = bands[idx].bandName;
+  return(!strcmp(n, "FM") || !strcmp(n, "MW") || !strcmp(n, "ALL") ||
+         (bands[idx].bandType == SW_BAND_TYPE && bands[idx].bandMode == AM && strcmp(n, "CB")));
+}
+
+// Favourites: one bit per memory slot
+uint8_t favMask[13] = {};
+bool favIsSet(int slot) { return(slot >= 0 && slot < 99 && (favMask[slot >> 3] & (1 << (slot & 7)))); }
+void favSet(int slot, bool on)
+{
+  if(slot < 0 || slot >= 99) return;
+  if(on) favMask[slot >> 3] |= 1 << (slot & 7); else favMask[slot >> 3] &= ~(1 << (slot & 7));
+}
+
+static int favCount()
+{
+  int n = 0;
+  for(int i=0 ; i<getTotalMemories() ; i++) if(favIsSet(i) && getMemory(i).freq) n++;
+  return(n);
+}
+
+static int favSlot(int n)   // n-th favourite -> memory slot
+{
+  for(int i=0 ; i<getTotalMemories() ; i++) if(favIsSet(i) && getMemory(i).freq && !n--) return(i);
+  return(-1);
+}
+
+// Memory slot matching the current tuning, or -1
+static int currentMemorySlot()
+{
+  for(int i=0 ; i<getTotalMemories() ; i++)
+  {
+    const Memory mem = getMemory(i);
+    if(mem.freq == currentFrequency && mem.mode == currentMode && mem.band == bandIdx) return(i);
+  }
+  return(-1);
+}
+
+static int favMenuIdx = 0;
+
+// Entry 0 is "+ Add current" when the tuned memory is not a favourite yet
+static bool favHasAdd() { int s = currentMemorySlot(); return(s >= 0 && !favIsSet(s)); }
+static int favMenuCount() { return(favCount() + (favHasAdd()? 1 : 0)); }
+
+static void doFavs(int16_t enc)
+{
+  int count = favMenuCount();
+  if(!count) return;
+  favMenuIdx = wrap_range(favMenuIdx, enc, 0, count - 1);
+  int n = favMenuIdx - (favHasAdd()? 1 : 0);
+  if(n >= 0)
+  {
+    Memory mem = getMemory(favSlot(n));
+    tuneToMemory(&mem);
+  }
+}
+
+static void clickFavs(bool shortPress)
+{
+  bool add = favHasAdd();
+  int n = favMenuIdx - (add? 1 : 0);
+  if(add && favMenuIdx == 0)
+  {
+    favSet(currentMemorySlot(), true);
+    prefsRequestSave(SAVE_SETTINGS);
+    statusShow("Favorites", "Added");
+    favMenuIdx = 0;
+    return;
+  }
+  if(shortPress && n >= 0)
+  {
+    favSet(favSlot(n), false);
+    prefsRequestSave(SAVE_SETTINGS);
+    statusShow("Favorites", "Removed");
+    if(favMenuIdx >= favMenuCount()) favMenuIdx = 0;
+    return;
+  }
+  currentCmd = CMD_NONE;
 }
 
 // Move idx by steps through the visible items of a list, wrapping around
@@ -1634,7 +1756,7 @@ void doBand(int16_t enc)
   bands[bandIdx].bandMode = currentMode;
 
   // Change band
-  bandIdx = wrap_range(bandIdx, enc, 0, LAST_ITEM(bands));
+  bandIdx = menuNeighbor(bandIdx, enc, ITEM_COUNT(bands), bandVisible);
 
   // Enable the new band
   selectBand(bandIdx);
@@ -1711,6 +1833,11 @@ static void clickMenu(int cmd, bool shortPress)
       currentCmd = CMD_SOUND;
       break;
 
+    case MENU_FAVS:
+      favMenuIdx = 0;
+      currentCmd = CMD_FAVS;
+      break;
+
     case MENU_ETM:
       clickEtmScan();
       break;
@@ -1761,6 +1888,9 @@ static void clickSettings(int cmd, bool shortPress)
     case MENU_SEEKSENS:   currentCmd = CMD_SEEKSENS; break;
     case MENU_ALARM:      alarmField = 0; currentCmd = CMD_ALARM; break;
     case MENU_NIGHTTHEME: currentCmd = CMD_NIGHTTHEME; break;
+    case MENU_NIGHTBRT:   currentCmd = CMD_NIGHTBRT; break;
+    case MENU_RDSAF:      currentCmd = CMD_RDSAF; break;
+    case MENU_LOWBATT:    currentCmd = CMD_LOWBATT; break;
     case MENU_BANK:       bankMenuIdx = bankIdx; currentCmd = CMD_BANK; break;
     case MENU_CLOCK:      currentCmd = CMD_CLOCKMODE; break;
     case MENU_TUNEACCEL:  currentCmd = CMD_TUNEACCEL; break;
@@ -1842,6 +1972,10 @@ bool doSideBar(uint16_t cmd, int16_t enc, int16_t enca)
     case CMD_ETM:        doEtm(enc);break;
     case CMD_ALARM:      doAlarm(enc);break;
     case CMD_NIGHTTHEME: doNightTheme(scrollDirection * enc);break;
+    case CMD_NIGHTBRT:   doNightBrt(enca);break;
+    case CMD_RDSAF:      doRdsAf(enc);break;
+    case CMD_LOWBATT:    doLowBatt(enc);break;
+    case CMD_FAVS:       doFavs(scrollDirection * enc);break;
     case CMD_ONAIR:      onAirScroll(scrollDirection * enc);break;
     case CMD_MENUSTYLE:  doMenuStyle(enc);break;
     case CMD_TUNEACCEL:  doTuneAccel(enc);break;
@@ -1903,6 +2037,7 @@ bool clickHandler(uint16_t cmd, bool shortPress)
     case CMD_TOUR:     clickTour(shortPress);break;
     case CMD_BANK:     clickBank(shortPress);break;
     case CMD_ALARM:    clickAlarm(shortPress);break;
+    case CMD_FAVS:     clickFavs(shortPress);break;
     case CMD_ONAIR:
       if(onAirTune())
       {
@@ -2093,19 +2228,10 @@ static void drawBand(int x, int y, int sx)
 {
   drawCommon(menu[MENU_BAND], x, y, sx, true);
 
-  int count = ITEM_COUNT(bands);
-  for(int i=-2 ; i<3 ; i++)
-  {
-    if(i==0) {
-      drawZoomedMenu(bands[abs((bandIdx+count+i)%count)].bandName);
-      spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
-    } else {
-      spr.setTextColor(TH.menu_item);
-    }
-
-    spr.setTextDatum(MC_DATUM);
-    spr.drawString(bands[abs((bandIdx+count+i)%count)].bandName, 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
-  }
+  // Draw the band names through the visibility filter
+  static const char *bandNames[ITEM_COUNT(bands)];
+  for(int i=0 ; i<(int)ITEM_COUNT(bands) ; i++) bandNames[i] = bands[i].bandName;
+  drawVisibleList(bandNames, ITEM_COUNT(bands), bandIdx, bandVisible, x, y, sx);
 }
 
 static void drawBandwidth(int x, int y, int sx)
@@ -2769,13 +2895,13 @@ static void drawSeekSens(int x, int y, int sx)
 
 static void drawBank(int x, int y, int sx)
 {
-  char text[16];
+  char text[20];
   drawCommon(settings[MENU_BANK], x, y, sx, true);
   for(int i=-2 ; i<3 ; i++)
   {
     int idx = (bankMenuIdx + BANK_COUNT + i) % BANK_COUNT;
     if(BANK_COUNT < 5 && (bankMenuIdx + i < 0 || bankMenuIdx + i >= BANK_COUNT)) continue;
-    sprintf(text, "Bank %d%s", idx + 1, idx == bankIdx? " *" : "");
+    snprintf(text, sizeof(text), "%s%s", bankName(idx), idx == bankIdx? " *" : "");
     if(i==0) {
       drawZoomedMenu(text);
       spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
@@ -2801,6 +2927,54 @@ static void drawEtm(int x, int y, int sx)
   spr.drawString("click: exit", 40+x+(sx/2), 98+y, FONT_SMALL);
 }
 
+static void drawFavs(int x, int y, int sx)
+{
+  drawCommon(menu[MENU_FAVS], x, y, sx, true);
+  int count = favMenuCount();
+  if(!count)
+  {
+    spr.setTextColor(TH.menu_item);
+    spr.setTextDatum(MC_DATUM);
+    spr.drawString("Tune a memory,", 40+x+(sx/2), 56+y, FONT_SMALL);
+    spr.drawString("then add it", 40+x+(sx/2), 72+y, FONT_SMALL);
+    return;
+  }
+  bool add = favHasAdd();
+  for(int i=-2 ; i<3 ; i++)
+  {
+    int n = favMenuIdx + i;
+    if(count >= 5) n = (n + count) % count;
+    else if(n < 0 || n >= count) continue;
+    char buf[16];
+    const char *text = buf;
+    if(add && n == 0) text = "+ Add current";
+    else
+    {
+      const Memory mem = getMemory(favSlot(n - (add? 1 : 0)));
+      if(mem.name[0]) text = mem.name;
+      else if(mem.mode == FM) sprintf(buf, "%3.2f %s", mem.freq / 1000000.0, bandModeDesc[mem.mode]);
+      else sprintf(buf, "%5lu %s", mem.freq / 1000, bandModeDesc[mem.mode]);
+    }
+    if(i==0) {
+      drawZoomedMenu(text);
+      spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
+    } else {
+      spr.setTextColor(TH.menu_item);
+    }
+    spr.setTextDatum(MC_DATUM);
+    spr.drawString(text, 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
+  }
+}
+
+static void drawNightBrt(int x, int y, int sx)
+{
+  drawCommon(settings[MENU_NIGHTBRT], x, y, sx);
+  drawZoomedMenu(settings[MENU_NIGHTBRT]);
+  spr.setTextDatum(MC_DATUM);
+  spr.setTextColor(TH.menu_param);
+  spr.drawNumber(nightBrt, 40+x+(sx/2), 60+y, FONT_LARGE);
+}
+
 static void drawAlarm(int x, int y, int sx)
 {
   char text[16];
@@ -2811,8 +2985,10 @@ static void drawAlarm(int x, int y, int sx)
   spr.setTextDatum(MC_DATUM);
   spr.setTextColor(TH.menu_item);
   spr.drawString(text, center, 50 + y, FONT_LARGE);
-  spr.drawString(alarmOn? "On" : "Off", center, 78 + y, FONT_LARGE);
-  spr.drawString("local time", center, 100 + y, FONT_SMALL);
+  spr.drawString(alarmOn? "On" : "Off", center, 74 + y, FONT_LARGE);
+  char slot[16];
+  if(alarmSlot) snprintf(slot, sizeof(slot), "Mem %u", alarmSlot); else strcpy(slot, "Mem: current");
+  spr.drawString(slot, center, 96 + y, FONT_SMALL);
 
   // Highlight the active field
   if(alarmField < 2)
@@ -2821,8 +2997,10 @@ static void drawAlarm(int x, int y, int sx)
     int left = center - full / 2 + (alarmField? full - w : 0);
     spr.drawRoundRect(left - 2, 50 + y - 14, w + 4, 28, 3, TH.menu_hl_bg);
   }
+  else if(alarmField == 2)
+    spr.drawRoundRect(center - 22, 74 + y - 14, 44, 28, 3, TH.menu_hl_bg);
   else
-    spr.drawRoundRect(center - 22, 78 + y - 14, 44, 28, 3, TH.menu_hl_bg);
+    spr.drawRoundRect(center - 36, 96 + y - 9, 72, 18, 3, TH.menu_hl_bg);
 }
 
 static void drawNightTheme(int x, int y, int sx)
@@ -3010,6 +3188,7 @@ bool drawMenuValueHint(int x, int y)
         break;
       }
       case MENU_SOUND:    v = soundDesc[soundIdx]; break;
+      case MENU_FAVS:     sprintf(text, "%d favourites", favCount()); break;
       case MENU_SQUELCH:  v = currentSquelch[currentMode]? "On" : "Off"; break;
       case MENU_BW:       v = getCurrentBandwidth()->desc; break;
       case MENU_AGC_ATT:  if(!agcNdx && !agcIdx) v = "AGC on"; else sprintf(text, "Attenuator %d", agcNdx); break;
@@ -3026,7 +3205,7 @@ bool drawMenuValueHint(int x, int y)
       case MENU_PRESETS:    sprintf(text, "%d city lists", presetVisibleCount()); break;
       case MENU_MENUSTYLE:  v = simpleMenu? "Simple" : "Full"; break;
       case MENU_SEEKSENS:   v = seekSensDesc[seekSensIdx]; break;
-      case MENU_ALARM:      if(alarmOn) sprintf(text, "%02u:%02u", alarmMinutes / 60, alarmMinutes % 60); else v = "Off"; break;
+      case MENU_ALARM:      if(alarmOn) sprintf(text, "%02u:%02u%s%u", alarmMinutes / 60, alarmMinutes % 60, alarmSlot? "  Mem " : "", alarmSlot); else v = "Off"; break;
       case MENU_NIGHTTHEME:
       {
         int rise, set;
@@ -3040,7 +3219,7 @@ bool drawMenuValueHint(int x, int y)
         else sprintf(text, "%s (needs locator and clock)", theme[nightThemeIdx - 1].name);
         break;
       }
-      case MENU_BANK:       sprintf(text, "Bank %u of %d", bankIdx + 1, BANK_COUNT); break;
+      case MENU_BANK:       v = bankName(bankIdx); break;
       case MENU_BRIGHTNESS: sprintf(text, "%d", currentBrt); break;
       case MENU_DATETIME:   v = clockAvailable()? clockGet() : "Clock not set"; break;
       case MENU_UTCOFFSET:  v = getCurrentUTCOffsetName(); break;
@@ -3056,6 +3235,9 @@ bool drawMenuValueHint(int x, int y)
       case MENU_TUNEACCEL:  v = tuneAccel? "On" : "Off"; break;
       case MENU_BATTERY:    v = battPercent? "Percent" : "Voltage"; break;
       case MENU_RDS:        v = rdsMode[rdsModeIdx].desc; break;
+      case MENU_RDSAF:      v = rdsAfFollow? "On: follow alternative freqs" : "Off"; break;
+      case MENU_NIGHTBRT:   sprintf(text, "%u", nightBrt); break;
+      case MENU_LOWBATT:    v = lowBattShutdown? "On: shut down when empty" : "Off"; break;
       case MENU_FM_STEREO:  v = fmStereoDesc[fmStereoIdx]; break;
       case MENU_FM_REGION:  v = fmRegions[FmRegionIdx].desc; break;
       case MENU_CALIBRATION: v = isSSB()? "SSB offset" : "SSB modes only"; break;
@@ -3108,6 +3290,10 @@ void drawSideBar(uint16_t cmd, int x, int y, int sx)
     case CMD_ETM:        drawEtm(x, y, sx);        break;
     case CMD_ALARM:      drawAlarm(x, y, sx);      break;
     case CMD_NIGHTTHEME: drawNightTheme(x, y, sx); break;
+    case CMD_NIGHTBRT:   drawNightBrt(x, y, sx);   break;
+    case CMD_RDSAF:      drawToggle(MENU_RDSAF, rdsAfFollow, x, y, sx); break;
+    case CMD_LOWBATT:    drawToggle(MENU_LOWBATT, lowBattShutdown, x, y, sx); break;
+    case CMD_FAVS:       drawFavs(x, y, sx);       break;
     case CMD_MENUSTYLE:  drawMenuStyle(x, y, sx);  break;
     case CMD_TUNEACCEL:  drawToggle(MENU_TUNEACCEL, tuneAccel, x, y, sx); break;
     case CMD_BATTERY:    drawToggle(MENU_BATTERY, battPercent, x, y, sx); break;

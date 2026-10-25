@@ -41,9 +41,22 @@ void drawAboutHelp(uint8_t arrow)
   drawAboutCommon(arrow);
   esp_qrcode_config_t qrcode_config = ESP_QRCODE_CONFIG_DEFAULT();
   qrcode_config.display_func = displayQRCode;
-  esp_qrcode_generate(&qrcode_config, MANUAL_URL);
-  spr.drawString("Scan the QR code to read", 130, 70 + 16 * -1, FONT_SMALL);
-  spr.drawString("the User Manual.", 130, 70 + 16 * 0, FONT_SMALL);
+  char *ip = getWiFiIPAddress();
+  if(*ip)
+  {
+    // Connected: the QR code opens the receiver's own web interface
+    char url[40];
+    snprintf(url, sizeof(url), "http://%s/", ip);
+    esp_qrcode_generate(&qrcode_config, url);
+    spr.drawString("Scan the QR code to open", 130, 70 + 16 * -1, FONT_SMALL);
+    spr.drawString("the web interface.", 130, 70 + 16 * 0, FONT_SMALL);
+  }
+  else
+  {
+    esp_qrcode_generate(&qrcode_config, MANUAL_URL);
+    spr.drawString("Scan the QR code to read", 130, 70 + 16 * -1, FONT_SMALL);
+    spr.drawString("the User Manual.", 130, 70 + 16 * 0, FONT_SMALL);
+  }
   spr.drawString("Click the encoder button", 130, 70 + 16 * 1, FONT_SMALL);
   spr.drawString("to continue.", 130, 70 + 16 * 2, FONT_SMALL);
   if(arrow)

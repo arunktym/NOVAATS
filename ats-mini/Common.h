@@ -214,6 +214,14 @@ extern uint8_t seekSensIdx;
 void applySeekThresholds();
 extern uint16_t alarmMinutes;   // Local time of day in minutes
 extern bool alarmOn;
+extern uint8_t alarmSlot;       // Memory slot + 1 to tune at alarm time, 0 = keep current
+extern bool rdsAfFollow;        // Retune to an RDS alternative frequency when the signal fades
+extern uint16_t nightBrt;       // Brightness used by the night theme
+extern uint16_t dayBrt;
+bool rdsAfTick();               // Called periodically in FM mode
+void rdsAfReset();
+void batteryTick();             // Low battery warning and protective shutdown
+extern bool lowBattShutdown;
 extern bool zoomMenu;
 extern int8_t scrollDirection;
 extern bool encoderHalfStep;

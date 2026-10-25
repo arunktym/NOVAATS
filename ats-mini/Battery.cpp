@@ -1,6 +1,7 @@
 #include "Common.h"
 #include "Themes.h"
 #include "Utils.h"
+#include "Draw.h"
 
 #define VBAT_MON  4                 // GPIO04 -- Battery Monitor PIN
 
@@ -60,6 +61,36 @@ float batteryMonitor()
 
   // Return current voltage
   return(batteryVolts);
+}
+
+//
+// Low battery warning and protective shutdown. Called from the main loop.
+//
+bool lowBattShutdown = true;
+
+void batteryTick()
+{
+  static uint32_t lastWarn = 0;
+  static uint8_t lowReads = 0, criticalReads = 0;
+  float v = batteryMonitor();
+
+  if(v > 4.3) { lowReads = criticalReads = 0; return; }   // On USB power
+
+  lowReads = v < 3.45? lowReads + 1 : 0;
+  criticalReads = v < 3.25? criticalReads + 1 : 0;
+
+  if(criticalReads > 20 && lowBattShutdown)
+  {
+    statusShow("Battery empty", "Shutting down", 0);
+    drawScreen();
+    delay(2500);
+    receiverShutdown();
+  }
+  else if(lowReads > 10 && millis() - lastWarn > 300000)
+  {
+    lastWarn = millis();
+    statusShow("Battery low", "Please charge", 4000);
+  }
 }
 
 //

@@ -223,6 +223,13 @@ void prefsSave(uint32_t items)
     prefs.putUChar("NightTheme",  nightThemeIdx);  // Night theme (0 = off)
     prefs.putUChar("DayTheme",    dayThemeIdx);    // Theme to restore at sunrise
     prefs.putString("Locator",    locator);        // Maidenhead locator
+    prefs.putUChar("AlarmSlot",   alarmSlot);      // Alarm memory
+    prefs.putBool("RdsAF",        rdsAfFollow);    // RDS AF following
+    prefs.putUShort("NightBrt",   nightBrt);       // Night brightness
+    prefs.putUShort("DayBrt",     dayBrt);         // Brightness to restore at sunrise
+    prefs.putBool("LowBattOff",   lowBattShutdown); // Protective shutdown
+    prefs.putBytes("Favs",        favMask, sizeof(favMask)); // Favourite slots
+    for(int i=0 ; i<BANK_COUNT ; i++) { char key[12]; sprintf(key, "BankName%d", i); prefs.putString(key, bankNames[i]); }
     prefs.putUChar("RDSMode",     rdsModeIdx);     // RDS mode
     prefs.putUChar("SleepMode",   sleepModeIdx);   // Sleep mode
     prefs.putUChar("ZoomMenu",    zoomMenu);       // TRUE: Zoom menu
@@ -322,6 +329,13 @@ bool prefsLoad(uint32_t items)
     nightThemeIdx  = prefs.getUChar("NightTheme", nightThemeIdx); // Night theme
     dayThemeIdx    = prefs.getUChar("DayTheme", dayThemeIdx);   // Day theme
     prefs.getString("Locator", locator, sizeof(locator));       // Maidenhead locator
+    alarmSlot      = prefs.getUChar("AlarmSlot", alarmSlot);    // Alarm memory
+    rdsAfFollow    = prefs.getBool("RdsAF", rdsAfFollow);       // RDS AF following
+    nightBrt       = prefs.getUShort("NightBrt", nightBrt);     // Night brightness
+    dayBrt         = prefs.getUShort("DayBrt", dayBrt);         // Day brightness
+    lowBattShutdown = prefs.getBool("LowBattOff", lowBattShutdown); // Protective shutdown
+    if(prefs.getBytesLength("Favs") == sizeof(favMask)) prefs.getBytes("Favs", favMask, sizeof(favMask));
+    for(int i=0 ; i<BANK_COUNT ; i++) { char key[12]; sprintf(key, "BankName%d", i); prefs.getString(key, bankNames[i], sizeof(bankNames[i])); }
     rdsModeIdx     = prefs.getUChar("RDSMode", rdsModeIdx);     // RDS mode
     sleepModeIdx   = prefs.getUChar("SleepMode", sleepModeIdx); // Sleep mode
     zoomMenu       = prefs.getUChar("ZoomMenu", zoomMenu);      // TRUE: Zoom menu

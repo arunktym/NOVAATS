@@ -56,6 +56,16 @@ class SI4735_fixed: public SI4735
     }
 
   public:
+    // Alternative frequency codes from a group 0A, if the last read group was one.
+    // Codes 1..204 mean 87.5 MHz + (code - 1) * 100 kHz; other values are fillers.
+    bool getRdsAlternativeFrequencies(uint8_t *af1, uint8_t *af2)
+    {
+      if(!getNumRdsFifoUsed() || getRdsGroupType()!=0 || getRdsVersionCode()!=0) return(false);
+      *af1 = currentRdsStatus.resp.BLOCKCH;
+      *af2 = currentRdsStatus.resp.BLOCKCL;
+      return(true);
+    }
+
     void RdsInit(void)
     {
       SI4735::RdsInit();

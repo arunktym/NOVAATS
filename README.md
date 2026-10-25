@@ -37,7 +37,9 @@ clock for where you live. Choose **World** to keep the original wide-open behavi
 |---------|--------------|
 | **Sound profiles** | Menu → Sound: Normal, Music, Voice, DX and Night set bandwidth, AVC, soft mute and FM stereo together. |
 | **DX log** | Menu → Log It saves the time, frequency, mode, signal and station name to a log. The web Log page lists it and downloads it as CSV. |
-| **Memory banks** | Settings → Mem Bank swaps all 99 memory slots between three banks, for example Home, Travel and Shortwave. |
+| **Memory banks** | Settings → Mem Bank swaps all 99 memory slots between three banks, named on the web Config page. |
+| **Favorites** | Menu → Favorites keeps a short list of your best memory slots, one click away. |
+| **RDS AF following** | Settings → RDS AF retunes a fading FM station to one of its RDS alternative frequencies when that carries the same station more strongly. |
 
 **Clock and display**
 
@@ -46,10 +48,12 @@ clock for where you live. Choose **World** to keep the original wide-open behavi
 | **Daylight saving** | Time zones such as AEST/AEDT, NZST/NZDT, GMT/BST, CET/CEST and ET/EDT switch between standard and daylight time automatically. |
 | **Clock sleep screen** | Sleep Mode: Clock shows a dimmed clock with date, zone, UTC, sunrise/sunset and the tuned station instead of a blank display. |
 | **UTC clock** | Settings → Clock shows local time, UTC, or alternates between both in the info panel. |
-| **Alarm** | Settings → Alarm wakes the display and audio at a local time. |
+| **Alarm** | Settings → Alarm wakes the display and audio at a local time, optionally on a chosen memory. |
+| **Battery protection** | Low battery warning and an optional protective shutdown when the cell is nearly empty. |
 | **Sunrise, sunset, night theme** | Enter your Maidenhead locator on the web Config page. The clock screen shows sunrise and sunset, and Settings → Night Theme switches to a chosen theme after sunset and back at sunrise. |
 | **Ten new themes** | Amber, Matrix, Nord, Solarized, Paper, Outback, Reef, Contrast, Midnight and Sunset. |
-| **Display options** | Invert colours, tuning acceleration on/off, battery as volts or percent. |
+| **Display options** | Invert colours, tuning acceleration on/off, battery as volts or percent, night brightness, zoomed menu on by default. |
+| **Web QR code** | When Wi-Fi is connected, the About screen's QR code opens the radio's web interface. |
 
 **Remote**
 

@@ -5,6 +5,15 @@
 #include <LittleFS.h>
 
 uint8_t bankIdx = 0;
+char bankNames[BANK_COUNT][12] = { "", "", "" };
+
+const char *bankName(uint8_t idx)
+{
+  static char text[12];
+  if(idx < BANK_COUNT && bankNames[idx][0]) return(bankNames[idx]);
+  snprintf(text, sizeof(text), "Bank %u", idx + 1);
+  return(text);
+}
 
 int getTotalBanks() { return(BANK_COUNT); }
 

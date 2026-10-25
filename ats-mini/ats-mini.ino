@@ -81,7 +81,7 @@ uint8_t FmRegionIdx = 0;                // FM Region
 uint16_t currentBrt = 130;              // Display brightness, range = 10 to 255 in steps of 5
 uint16_t currentSleep = DEFAULT_SLEEP;  // Display sleep timeout, range = 0 to 255 in steps of 5
 long elapsedSleep = millis();           // Display sleep timer
-bool zoomMenu = false;                  // Display zoomed menu item
+bool zoomMenu = true;                   // Display zoomed menu item (NOVAATS default: on)
 int8_t scrollDirection = 1;             // Menu scroll direction
 #if defined(LILYGO_SI473X)
 bool encoderHalfStep = true;             // T-Embed defaults to half-step decoding
@@ -864,6 +864,15 @@ void loop()
   {
     needRedraw |= processRssiSnr();
     elapsedRSSI = currentTime;
+    if(currentMode == FM && currentCmd == CMD_NONE) needRedraw |= rdsAfTick();
+  }
+
+  // Battery warning and protective shutdown, checked every few seconds
+  static uint32_t lastBatteryCheck = 0;
+  if(currentTime - lastBatteryCheck > 3000)
+  {
+    lastBatteryCheck = currentTime;
+    batteryTick();
   }
 
   // Periodically check received RDS information

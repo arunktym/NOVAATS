@@ -101,12 +101,16 @@ void sunTick()
     {
       dayThemeIdx = themeIdx;
       themeIdx = night;
+      dayBrt = currentBrt;
+      currentBrt = nightBrt;
+      ledcWrite(PIN_LCD_BL, currentBrt);
       prefsRequestSave(SAVE_SETTINGS);
     }
   }
   else if(themeIdx == night && dayThemeIdx != night)
   {
     themeIdx = dayThemeIdx;
+    if(dayBrt) { currentBrt = dayBrt; ledcWrite(PIN_LCD_BL, currentBrt); }
     prefsRequestSave(SAVE_SETTINGS);
   }
 }

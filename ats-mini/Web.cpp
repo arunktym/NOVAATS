@@ -6,6 +6,7 @@
 #include "Menu.h"
 #include "Region.h"
 #include "Sun.h"
+#include "Banks.h"
 #include "Memories.h"
 #include "Draw.h"
 #include "Splash.h"
@@ -77,6 +78,7 @@ static struct
   int usbMode, tcpMode, bleMode, rds;
   int utcOffset, themeIndex, country;
   char locator[8];
+  char bankNames[BANK_COUNT][12];
   bool clamp, reverseScroll, halfStep, zoom;
   bool setClock;
   uint32_t epoch;
@@ -203,6 +205,7 @@ bool webTick()
     // A new region applies its own defaults first; the other fields then override them
     if(regionIdx != configSettings.country) regionApply(configSettings.country, true);
     strncpy(locator, configSettings.locator, sizeof(locator) - 1);
+    memcpy(bankNames, configSettings.bankNames, sizeof(bankNames));
     utcOffsetIdx = configSettings.utcOffset;
     if(rdsModeIdx != configSettings.rds)
       doRDSMode(configSettings.rds - rdsModeIdx);
@@ -578,6 +581,15 @@ void webSetConfig(AsyncWebServerRequest *request)
     configSettings.country = country;
     strncpy(configSettings.locator, loc.c_str(), sizeof(configSettings.locator) - 1);
     configSettings.locator[sizeof(configSettings.locator) - 1] = 0;
+    for(int i=0 ; i<BANK_COUNT ; i++)
+    {
+      char key[12];
+      snprintf(key, sizeof(key), "bankname%d", i);
+      String name = request->hasParam(key, true)? request->getParam(key, true)->value() : "";
+      name.trim();
+      strncpy(configSettings.bankNames[i], name.c_str(), sizeof(configSettings.bankNames[i]) - 1);
+      configSettings.bankNames[i][sizeof(configSettings.bankNames[i]) - 1] = 0;
+    }
     configSettings.stereo = stereo;
     configSettings.brightness = brightness;
     configSettings.sleepTimer = sleepTimer;
@@ -996,7 +1008,8 @@ const String webConfigPage()
     {"off_timer", String(offTimer)}, {"audio_clamp", clamp? "CHECKED" : ""},
     {"scroll", reverseScroll? "CHECKED" : ""},
     {"half_step", halfStep? "CHECKED" : ""}, {"zoom", zoom? "CHECKED" : ""},
-    {"resolution", splashResolution}, {"locator", String(locator)}
+    {"resolution", splashResolution}, {"locator", String(locator)},
+    {"bank0", String(bankNames[0])}, {"bank1", String(bankNames[1])}, {"bank2", String(bankNames[2])}
   }, {
     {"navigation", [](String &out) { webNavigation(out, "/config"); }},
     {"usb_options", [&](String &out) { webConfigOptions(out, usbModeDesc, getTotalUSBModes(), usbMode); }},
