@@ -29,8 +29,11 @@ int getTotalPresetCities();
 int presetVisibleCount();
 int presetVisibleIndex(int n);   // n-th visible city -> index into presetCities
 
-// Load a city's stations into the memory slots, starting at slot 0.
-// Returns the number of memories written.
-int presetLoad(uint8_t cityIdx);
+// Load a city's stations into the memory slots, starting at slot 0, or after
+// the last used slot when append is set. Returns the number of memories written.
+int presetLoad(uint8_t cityIdx, bool append = false);
+
+// Index of a preset list by name, or -1
+int presetFind(const char *name);
 
 #endif // PRESETS_H

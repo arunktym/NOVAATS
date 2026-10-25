@@ -312,6 +312,55 @@ static const PresetStation saopaulo[] =
   { AMHZ(1000),  AM, "Record"    },
 };
 
+static const PresetStation newcastle[] =
+{
+  { AMHZ(1233),  AM, "ABC Newc"  },
+  { AMHZ(1512),  AM, "ABC RN"    },
+  { AMHZ(1458),  AM, "ABC News"  },
+  { FMHZ(106.1), FM, "Classic"   },
+  { FMHZ(102.1), FM, "triple j"  },
+  { AMHZ(1143),  AM, "2HD"       },
+  { FMHZ(106.9), FM, "NXFM"      },
+  { FMHZ(102.9), FM, "KOFM"      },
+  { FMHZ(103.7), FM, "2NUR"      },
+  { FMHZ(105.3), FM, "Hit 105.3" },
+};
+
+static const PresetStation wollongong[] =
+{
+  { FMHZ(97.3),  FM, "ABC Illaw" },
+  { AMHZ(1431),  AM, "ABC RN"    },
+  { FMHZ(98.1),  FM, "i98"       },
+  { FMHZ(96.5),  FM, "Wave FM"   },
+  { FMHZ(94.1),  FM, "VOX FM"    },
+  { FMHZ(102.3), FM, "triple j"  },
+  { FMHZ(95.7),  FM, "Classic"   },
+};
+
+// Utility and hobby frequencies for New South Wales listeners. SSB entries use the ALL band.
+static const PresetStation nswUtility[] =
+{
+  { AMHZ(4426),  USB, "VMC Wx 4"  },   // BoM Charleville HF weather voice
+  { AMHZ(8176),  USB, "VMC Wx 8"  },
+  { AMHZ(12365), USB, "VMC Wx 12" },
+  { AMHZ(5100),  USB, "VMC Fax 5" },   // BoM Charleville weather fax
+  { AMHZ(11030), USB, "VMC Fax11" },
+  { AMHZ(13920), USB, "VMC Fax13" },
+  { AMHZ(2182),  USB, "Marine SOS"},   // Marine distress and calling
+  { AMHZ(6676),  USB, "VOLMET AU" },   // Australian aviation weather
+  { AMHZ(11387), USB, "VOLMET AU" },
+  { AMHZ(10000), AM,  "WWVH 10"   },   // Time signals from Hawaii
+  { AMHZ(15000), AM,  "WWVH 15"   },
+  { AMHZ(27355), LSB, "CB 35 LSB" },   // Australian 27 MHz SSB calling channel
+  { AMHZ(27055), AM,  "CB 8 Hwy"  },   // Highway channel
+  { AMHZ(27125), AM,  "CB 16 Call"},   // AM calling channel
+  { AMHZ(14100), USB, "IBP 20m"   },   // International beacons
+  { AMHZ(7074),  USB, "FT8 40m"   },
+  { AMHZ(14074), USB, "FT8 20m"   },
+  { AMHZ(3600),  LSB, "80m SSB"   },
+  { AMHZ(7130),  LSB, "40m SSB"   },
+};
+
 // Region indices must match the regions table in Region.cpp
 #define RG_WORLD 0
 #define RG_AU 1
@@ -335,6 +384,9 @@ const PresetCity presetCities[] =
   { "Canberra", RG_AU, canberra, ITEM_COUNT(canberra) },
   { "Hobart", RG_AU, hobart, ITEM_COUNT(hobart) },
   { "Darwin", RG_AU, darwin, ITEM_COUNT(darwin) },
+  { "Newcastle",    RG_AU, newcastle,    ITEM_COUNT(newcastle)    },
+  { "Wollongong",   RG_AU, wollongong,   ITEM_COUNT(wollongong)   },
+  { "NSW Utility",  RG_AU, nswUtility,   ITEM_COUNT(nswUtility)   },
   { "Auckland",     RG_NZ, auckland,     ITEM_COUNT(auckland)     },
   { "London",       RG_UK, london,       ITEM_COUNT(london)       },
   { "Berlin",       RG_EU, berlin,       ITEM_COUNT(berlin)       },
@@ -350,6 +402,13 @@ const PresetCity presetCities[] =
 uint8_t presetCityIdx = 0;
 
 int getTotalPresetCities() { return(ITEM_COUNT(presetCities)); }
+
+int presetFind(const char *name)
+{
+  for(int i=0 ; i<getTotalPresetCities() ; i++)
+    if(!strcmp(presetCities[i].name, name)) return(i);
+  return(-1);
+}
 
 static bool presetVisible(int i)
 {
@@ -373,18 +432,29 @@ int presetVisibleIndex(int n)
 // Find the first band whose default mode matches and which contains the frequency
 static int presetFindBand(uint32_t freq, uint8_t mode)
 {
+  // SSB entries live on the wide ALL band so the mode can be set freely
+  if(mode == LSB || mode == USB)
+  {
+    for(int i=0 ; i<getTotalBands() ; i++)
+      if(!strcmp(bands[i].bandName, "ALL") && isFreqInBand(&bands[i], freq)) return(i);
+    return(-1);
+  }
+
   for(int i=0 ; i<getTotalBands() ; i++)
     if(bands[i].bandMode==mode && isFreqInBand(&bands[i], freq)) return(i);
 
   return(-1);
 }
 
-int presetLoad(uint8_t cityIdx)
+int presetLoad(uint8_t cityIdx, bool append)
 {
   if(cityIdx>=getTotalPresetCities()) return(0);
 
   const PresetCity &city = presetCities[cityIdx];
   int slot = 0;
+  if(append)
+    for(slot=getTotalMemories()-1 ; slot>=0 && !getMemory(slot).freq ; slot--);
+  if(append) slot++;
 
   for(int i=0 ; i<city.count && slot<getTotalMemories() ; i++)
   {

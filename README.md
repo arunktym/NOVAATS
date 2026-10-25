@@ -92,8 +92,11 @@ in Settings afterwards; the region will not overwrite them until you pick a regi
 
 ## Station presets
 
-Sydney, Melbourne, Brisbane, Perth, Adelaide, Canberra, Hobart, Darwin, Auckland, London,
-Berlin, New York, Los Angeles, Toronto, Tokyo, Mumbai, Johannesburg and São Paulo.
+Sydney, Melbourne, Brisbane, Perth, Adelaide, Canberra, Hobart, Darwin, Newcastle, Wollongong,
+Auckland, London, Berlin, New York, Los Angeles, Toronto, Tokyo, Mumbai, Johannesburg and São Paulo,
+plus an **NSW Utility** list with the Bureau of Meteorology HF weather voice and fax outlets,
+marine distress, Australian VOLMET, WWVH, 27 MHz CB calling and highway channels, beacons and
+FT8 frequencies.
 
 Loading a preset overwrites the first memory slots (as many as the list has stations) and
 leaves the remaining slots untouched. Station line-ups change over time; corrections and
@@ -126,6 +129,20 @@ switching the radio on to reset the preferences. The region setup screen then ap
 
 Once NOVAATS is installed, later releases can be installed over Wi-Fi from
 Settings → Update FW.
+
+## Personal builds
+
+A build can carry your own first-boot defaults so a freshly flashed radio skips the region
+setup and comes up ready for your location:
+
+```
+arduino-cli compile --profile esp32s3-ospi \
+  --build-property 'compiler.cpp.extra_flags=-DNOVAATS_DEFAULT_REGION=\"Australia\" -DNOVAATS_DEFAULT_CITY=\"Sydney\" -DNOVAATS_DEFAULT_EXTRA=\"NSW Utility\"' \
+  ats-mini
+```
+
+`NOVAATS_DEFAULT_CITY` fills the memory slots from that list and `NOVAATS_DEFAULT_EXTRA` appends a
+second list after it. Both are optional.
 
 ## Building from source
 

@@ -29,6 +29,19 @@ static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px
 
 #define VER_APP        245  // Upstream firmware version this build is based on
 #define VER_NOVAATS         1  // NOVAATS edition release number
+
+// Optional build-time defaults applied on the first boot instead of asking:
+//   -DNOVAATS_DEFAULT_REGION=\"Australia\" -DNOVAATS_DEFAULT_CITY=\"Sydney\" -DNOVAATS_DEFAULT_EXTRA=\"NSW Utility\"
+// Leave undefined for the public build, which shows the region setup.
+#ifndef NOVAATS_DEFAULT_REGION
+#define NOVAATS_DEFAULT_REGION ""
+#endif
+#ifndef NOVAATS_DEFAULT_CITY
+#define NOVAATS_DEFAULT_CITY ""
+#endif
+#ifndef NOVAATS_DEFAULT_EXTRA
+#define NOVAATS_DEFAULT_EXTRA ""
+#endif
 #define VER_OTA          1  // OTA compatibility; bump when a full USB flash is required
 #define VER_SETTINGS    80  // Settings version
 #define VER_MEMORIES    80  // Memories version

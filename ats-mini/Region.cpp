@@ -28,6 +28,13 @@ bool regionSetupPending = false;
 
 int getTotalRegions() { return(ITEM_COUNT(regions)); }
 
+int regionFind(const char *name)
+{
+  for(int i=0 ; i<getTotalRegions() ; i++)
+    if(!strcmp(regions[i].name, name)) return(i);
+  return(-1);
+}
+
 static int regionFindUTCOffset(const char *desc)
 {
   for(int i=0 ; i<getTotalUTCOffsets() ; i++)

@@ -33,6 +33,7 @@ extern const Region regions[];
 extern uint8_t regionIdx;
 
 int getTotalRegions();
+int regionFind(const char *name);   // Index by name, or -1
 
 // Configure bands, de-emphasis, RDS and the clock for a region, re-tune if
 // needed and save. With setDefaults, the FM/MW tuning, RDS mode and time zone

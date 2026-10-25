@@ -8,6 +8,7 @@
 #include "Button.h"
 #include "Menu.h"
 #include "Region.h"
+#include "Presets.h"
 #include "Screens.h"
 #include "Sun.h"
 #include "Memories.h"
@@ -295,12 +296,28 @@ void setup()
     ledcWrite(PIN_LCD_BL, currentBrt);
     delay(1500);
   }
-  // On the first boot ask for the region so the bands, clock and RDS match the country
+  // On the first boot ask for the region so the bands, clock and RDS match the country,
+  // unless this build carries personal defaults
   if(firstBoot)
   {
-    regionSetupPending = true;
-    currentCmd = CMD_REGION;
-    statusShow("Select your region", "Click to confirm", 0);
+    int region = regionFind(NOVAATS_DEFAULT_REGION);
+    if(region >= 0)
+    {
+      regionApply(region, true);
+      int city = presetFind(NOVAATS_DEFAULT_CITY);
+      if(city >= 0) presetLoad(city);
+      int extra = presetFind(NOVAATS_DEFAULT_EXTRA);
+      if(extra >= 0) presetLoad(extra, true);
+      prefsSave(SAVE_SETTINGS | SAVE_BANDS | SAVE_MEMORIES);
+      regionSetupPending = true;
+      startTour();
+    }
+    else
+    {
+      regionSetupPending = true;
+      currentCmd = CMD_REGION;
+      statusShow("Select your region", "Click to confirm", 0);
+    }
   }
 
   drawScreen();
