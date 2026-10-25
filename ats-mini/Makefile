@@ -36,7 +36,7 @@ HEADERS = \
 	Utils.h Button.h EIBI.h Remote.h BleMode.h TcpMode.h BlePeripheral.h \
 	BleUartPeripheral.h BleCentral.h BleHidCentral.h \
 	SI4735-fixed.h patch_init.h PatchParser.h Patches.h Splash.h Ota.h Web.h \
-	Region.h Presets.h AutoStore.h Screens.h DxLog.h OnAir.h PageLog.h Banks.h PageRemote.h \
+	Region.h Presets.h AutoStore.h Screens.h DxLog.h OnAir.h PageLog.h Banks.h PageRemote.h Monitor.h Sun.h \
 	$(wildcard Page*.h)
 
 SRC = \
@@ -47,7 +47,7 @@ SRC = \
 	BlePeripheral.cpp BleUartPeripheral.cpp \
 	BleCentral.cpp BleHidCentral.cpp \
 	Layout-Default.cpp Layout-SMeter.cpp \
-	Region.cpp Presets.cpp AutoStore.cpp Screens.cpp DxLog.cpp OnAir.cpp Banks.cpp
+	Region.cpp Presets.cpp AutoStore.cpp Screens.cpp DxLog.cpp OnAir.cpp Banks.cpp Monitor.cpp Sun.cpp
 
 all: build
 

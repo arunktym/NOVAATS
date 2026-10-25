@@ -5,6 +5,7 @@
 #include "Menu.h"
 #include "Draw.h"
 #include "Region.h"
+#include "Sun.h"
 
 static const char *const weekdayNames[] = { "", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
 static const char *const monthNames[]   = { "", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
@@ -94,8 +95,16 @@ void drawClockScreen(bool force)
     spr.drawString(text, DISPLAY_WIDTH / 2, 108, FONT_LARGE);
   }
 
-  // UTC and what is playing
-  snprintf(text, sizeof(text), "UTC %02u:%02u", hour, minute);
+  // UTC, sun times and what is playing
+  int rise, set;
+  if(sunTimesUTC(&rise, &set))
+  {
+    int off = getCurrentUTCOffset() * 15;
+    rise = (rise + off + 1440) % 1440; set = (set + off + 1440) % 1440;
+    snprintf(text, sizeof(text), "UTC %02u:%02u   Sunrise %02d:%02d   Sunset %02d:%02d", hour, minute, rise / 60, rise % 60, set / 60, set % 60);
+  }
+  else
+    snprintf(text, sizeof(text), "UTC %02u:%02u", hour, minute);
   spr.setTextDatum(MC_DATUM);
   spr.setTextColor(TH.text_muted);
   spr.drawString(text, DISPLAY_WIDTH / 2, 136, FONT_SMALL);

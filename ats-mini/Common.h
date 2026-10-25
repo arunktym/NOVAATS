@@ -212,6 +212,8 @@ extern bool displayInvert;
 extern bool battPercent;
 extern uint8_t seekSensIdx;
 void applySeekThresholds();
+extern uint16_t alarmMinutes;   // Local time of day in minutes
+extern bool alarmOn;
 extern bool zoomMenu;
 extern int8_t scrollDirection;
 extern bool encoderHalfStep;

@@ -9,6 +9,7 @@
 #include "Menu.h"
 #include "Region.h"
 #include "Screens.h"
+#include "Sun.h"
 #include "Memories.h"
 #include "Patches.h"
 #include "Draw.h"
@@ -890,6 +891,13 @@ void loop()
   // Update clock display
   bool clockChanged = clockUpdate();
   needRedraw |= clockChanged;
+  if(clockChanged)
+  {
+    alarmTick();
+    uint8_t themeBefore = themeIdx;
+    sunTick();
+    needRedraw |= themeIdx != themeBefore;
+  }
 
   // Periodically refresh the main screen
   // This covers the case where there is nothing else triggering a refresh

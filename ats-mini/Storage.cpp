@@ -5,6 +5,7 @@
 #include "Menu.h"
 #include "Region.h"
 #include "Banks.h"
+#include "Sun.h"
 #include "Memories.h"
 #include <LittleFS.h>
 #include "nvs_flash.h"
@@ -217,6 +218,11 @@ void prefsSave(uint32_t items)
     prefs.putUChar("Sound",       soundIdx);       // Sound profile
     prefs.putUChar("SeekSens",    seekSensIdx);    // Seek sensitivity
     prefs.putUChar("Bank",        bankIdx);        // Memory bank
+    prefs.putUShort("Alarm",      alarmMinutes);   // Alarm time
+    prefs.putBool("AlarmOn",      alarmOn);        // Alarm enabled
+    prefs.putUChar("NightTheme",  nightThemeIdx);  // Night theme (0 = off)
+    prefs.putUChar("DayTheme",    dayThemeIdx);    // Theme to restore at sunrise
+    prefs.putString("Locator",    locator);        // Maidenhead locator
     prefs.putUChar("RDSMode",     rdsModeIdx);     // RDS mode
     prefs.putUChar("SleepMode",   sleepModeIdx);   // Sleep mode
     prefs.putUChar("ZoomMenu",    zoomMenu);       // TRUE: Zoom menu
@@ -311,6 +317,11 @@ bool prefsLoad(uint32_t items)
     soundIdx       = prefs.getUChar("Sound", soundIdx);         // Sound profile
     seekSensIdx    = prefs.getUChar("SeekSens", seekSensIdx);   // Seek sensitivity
     bankIdx        = prefs.getUChar("Bank", bankIdx);           // Memory bank
+    alarmMinutes   = prefs.getUShort("Alarm", alarmMinutes);    // Alarm time
+    alarmOn        = prefs.getBool("AlarmOn", alarmOn);         // Alarm enabled
+    nightThemeIdx  = prefs.getUChar("NightTheme", nightThemeIdx); // Night theme
+    dayThemeIdx    = prefs.getUChar("DayTheme", dayThemeIdx);   // Day theme
+    prefs.getString("Locator", locator, sizeof(locator));       // Maidenhead locator
     rdsModeIdx     = prefs.getUChar("RDSMode", rdsModeIdx);     // RDS mode
     sleepModeIdx   = prefs.getUChar("SleepMode", sleepModeIdx); // Sleep mode
     zoomMenu       = prefs.getUChar("ZoomMenu", zoomMenu);      // TRUE: Zoom menu

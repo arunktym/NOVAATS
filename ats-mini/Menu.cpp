@@ -17,6 +17,8 @@
 #include "DxLog.h"
 #include "OnAir.h"
 #include "Banks.h"
+#include "Monitor.h"
+#include "Sun.h"
 
 #include <time.h>
 
@@ -100,16 +102,17 @@ Band *getCurrentBand() { return(&bands[bandIdx]); }
 #define MENU_SCAN         6
 #define MENU_AUTOSTORE    7
 #define MENU_ETM          8
-#define MENU_ONAIR        9
-#define MENU_LOGIT       10
-#define MENU_MEMORY      11
-#define MENU_SOUND       12
-#define MENU_SQUELCH     13
-#define MENU_BW          14
-#define MENU_AGC_ATT     15
-#define MENU_AVC         16
-#define MENU_SOFTMUTE    17
-#define MENU_SETTINGS    18
+#define MENU_MONITOR      9
+#define MENU_ONAIR       10
+#define MENU_LOGIT       11
+#define MENU_MEMORY      12
+#define MENU_SOUND       13
+#define MENU_SQUELCH     14
+#define MENU_BW          15
+#define MENU_AGC_ATT     16
+#define MENU_AVC         17
+#define MENU_SOFTMUTE    18
+#define MENU_SETTINGS    19
 
 int8_t menuIdx = MENU_VOLUME;
 
@@ -124,6 +127,7 @@ static const char *menu[] =
   "Scan",
   "Auto Store",
   "ETM",
+  "Monitor",
   "On Air",
   "Log It",
   "Memory",
@@ -148,30 +152,32 @@ static const char *menu[] =
 #define MENU_DATETIME       5
 #define MENU_UTCOFFSET      6
 #define MENU_CLOCK          7
-#define MENU_SLEEP          8
-#define MENU_SLEEPMODE      9
-#define MENU_OFFTIMER      10
-#define MENU_THEME         11
-#define MENU_UI            12
-#define MENU_INVERT        13
-#define MENU_ZOOM          14
-#define MENU_SCROLL        15
-#define MENU_TUNEACCEL     16
-#define MENU_SEEKSENS      17
-#define MENU_BATTERY       18
-#define MENU_RDS           19
-#define MENU_FM_STEREO     20
-#define MENU_FM_REGION     21
-#define MENU_CALIBRATION   22
-#define MENU_DSP_PATCHES   23
-#define MENU_LOADEIBI      24
-#define MENU_UPDATEFW      25
-#define MENU_USBMODE       26
-#define MENU_TCPMODE       27
-#define MENU_BLEMODE       28
-#define MENU_WIFIMODE      29
-#define MENU_TOUR          30
-#define MENU_ABOUT         31
+#define MENU_ALARM          8
+#define MENU_SLEEP          9
+#define MENU_SLEEPMODE     10
+#define MENU_OFFTIMER      11
+#define MENU_THEME         12
+#define MENU_NIGHTTHEME    13
+#define MENU_UI            14
+#define MENU_INVERT        15
+#define MENU_ZOOM          16
+#define MENU_SCROLL        17
+#define MENU_TUNEACCEL     18
+#define MENU_SEEKSENS      19
+#define MENU_BATTERY       20
+#define MENU_RDS           21
+#define MENU_FM_STEREO     22
+#define MENU_FM_REGION     23
+#define MENU_CALIBRATION   24
+#define MENU_DSP_PATCHES   25
+#define MENU_LOADEIBI      26
+#define MENU_UPDATEFW      27
+#define MENU_USBMODE       28
+#define MENU_TCPMODE       29
+#define MENU_BLEMODE       30
+#define MENU_WIFIMODE      31
+#define MENU_TOUR          32
+#define MENU_ABOUT         33
 
 
 static uint8_t updateFwIdx = 0;
@@ -189,10 +195,12 @@ static const char *settings[] =
   "Date/Time",
   "UTC Offset",
   "Clock",
+  "Alarm",
   "Sleep Timer",
   "Sleep Mode",
   "Off Timer",
   "Theme",
+  "Night Theme",
   "UI Layout",
   "Invert",
   "Zoom Menu",
@@ -456,6 +464,56 @@ static void clickEtmScan()
     currentCmd = CMD_ETM;
   }
   else statusShow("ETM", "No stations found", 3000);
+}
+
+//
+// Alarm: wake the display and audio at a local time of day
+//
+uint16_t alarmMinutes = 7 * 60;
+bool alarmOn = false;
+static uint8_t alarmField = 0;       // 0 = hour, 1 = minute, 2 = on/off
+static int alarmLastMinute = -1;
+
+static void doAlarm(int16_t enc)
+{
+  int h = alarmMinutes / 60, mi = alarmMinutes % 60;
+  switch(alarmField)
+  {
+    case 0: h = wrap_range(h, enc, 0, 23); break;
+    case 1: mi = wrap_range(mi, enc, 0, 59); break;
+    default: if(enc) alarmOn = !alarmOn; break;
+  }
+  alarmMinutes = h * 60 + mi;
+}
+
+static void clickAlarm(bool shortPress)
+{
+  if(!shortPress) { alarmField = (alarmField + 1) % 3; return; }
+  prefsRequestSave(SAVE_SETTINGS);
+  statusShow("Alarm", alarmOn? "Set" : "Off");
+  currentCmd = CMD_NONE;
+}
+
+// Called once a minute from the main loop
+void alarmTick()
+{
+  if(!alarmOn || !clockAvailable()) return;
+  time_t now = time(NULL) + getCurrentUTCOffset() * 15 * 60;
+  int minute = (now % 86400) / 60;
+  if(minute == alarmLastMinute) return;
+  alarmLastMinute = minute;
+  if(minute != alarmMinutes) return;
+
+  if(sleepOn()) sleepOn(false);
+  if(muteOn(MUTE_MAIN)) muteOn(MUTE_MAIN, false);
+  if(volume < 25) { volume = 25; rx.setVolume(volume); }
+  statusShow("Alarm", "Good morning!", 60000);
+}
+
+static void doNightTheme(int16_t enc)
+{
+  nightThemeIdx = wrap_range(nightThemeIdx, enc, 0, getTotalThemes());
+  prefsRequestSave(SAVE_SETTINGS);
 }
 
 static void doSound(int16_t enc)
@@ -1657,6 +1715,11 @@ static void clickMenu(int cmd, bool shortPress)
       clickEtmScan();
       break;
 
+    case MENU_MONITOR:
+      statusShow(nullptr);
+      monitorRun();
+      break;
+
     case MENU_ONAIR:
       onAirCollect();
       currentCmd = CMD_ONAIR;
@@ -1696,6 +1759,8 @@ static void clickSettings(int cmd, bool shortPress)
       break;
     case MENU_MENUSTYLE:  currentCmd = CMD_MENUSTYLE; break;
     case MENU_SEEKSENS:   currentCmd = CMD_SEEKSENS; break;
+    case MENU_ALARM:      alarmField = 0; currentCmd = CMD_ALARM; break;
+    case MENU_NIGHTTHEME: currentCmd = CMD_NIGHTTHEME; break;
     case MENU_BANK:       bankMenuIdx = bankIdx; currentCmd = CMD_BANK; break;
     case MENU_CLOCK:      currentCmd = CMD_CLOCKMODE; break;
     case MENU_TUNEACCEL:  currentCmd = CMD_TUNEACCEL; break;
@@ -1775,6 +1840,8 @@ bool doSideBar(uint16_t cmd, int16_t enc, int16_t enca)
     case CMD_SEEKSENS:   doSeekSens(scrollDirection * enc);break;
     case CMD_BANK:       doBank(scrollDirection * enc);break;
     case CMD_ETM:        doEtm(enc);break;
+    case CMD_ALARM:      doAlarm(enc);break;
+    case CMD_NIGHTTHEME: doNightTheme(scrollDirection * enc);break;
     case CMD_ONAIR:      onAirScroll(scrollDirection * enc);break;
     case CMD_MENUSTYLE:  doMenuStyle(enc);break;
     case CMD_TUNEACCEL:  doTuneAccel(enc);break;
@@ -1835,6 +1902,7 @@ bool clickHandler(uint16_t cmd, bool shortPress)
     case CMD_PRESETS:  clickPresets(shortPress);break;
     case CMD_TOUR:     clickTour(shortPress);break;
     case CMD_BANK:     clickBank(shortPress);break;
+    case CMD_ALARM:    clickAlarm(shortPress);break;
     case CMD_ONAIR:
       if(onAirTune())
       {
@@ -2733,6 +2801,49 @@ static void drawEtm(int x, int y, int sx)
   spr.drawString("click: exit", 40+x+(sx/2), 98+y, FONT_SMALL);
 }
 
+static void drawAlarm(int x, int y, int sx)
+{
+  char text[16];
+  drawCommon(settings[MENU_ALARM], x, y, sx);
+  drawZoomedMenu(settings[MENU_ALARM]);
+  int center = 40 + x + sx / 2;
+  snprintf(text, sizeof(text), "%02u:%02u", alarmMinutes / 60, alarmMinutes % 60);
+  spr.setTextDatum(MC_DATUM);
+  spr.setTextColor(TH.menu_item);
+  spr.drawString(text, center, 50 + y, FONT_LARGE);
+  spr.drawString(alarmOn? "On" : "Off", center, 78 + y, FONT_LARGE);
+  spr.drawString("local time", center, 100 + y, FONT_SMALL);
+
+  // Highlight the active field
+  if(alarmField < 2)
+  {
+    int w = spr.textWidth("00", FONT_LARGE), full = spr.textWidth(text, FONT_LARGE);
+    int left = center - full / 2 + (alarmField? full - w : 0);
+    spr.drawRoundRect(left - 2, 50 + y - 14, w + 4, 28, 3, TH.menu_hl_bg);
+  }
+  else
+    spr.drawRoundRect(center - 22, 78 + y - 14, 44, 28, 3, TH.menu_hl_bg);
+}
+
+static void drawNightTheme(int x, int y, int sx)
+{
+  drawCommon(settings[MENU_NIGHTTHEME], x, y, sx, true);
+  int count = getTotalThemes() + 1;   // 0 = Off
+  for(int i=-2 ; i<3 ; i++)
+  {
+    int idx = (nightThemeIdx + count + i) % count;
+    const char *name = idx? theme[idx - 1].name : "Off";
+    if(i==0) {
+      drawZoomedMenu(name);
+      spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
+    } else {
+      spr.setTextColor(TH.menu_item);
+    }
+    spr.setTextDatum(MC_DATUM);
+    spr.drawString(name, 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
+  }
+}
+
 static void drawClockMode(int x, int y, int sx)
 {
   drawCommon(settings[MENU_CLOCK], x, y, sx, true);
@@ -2888,6 +2999,7 @@ bool drawMenuValueHint(int x, int y)
       case MENU_SCAN:     v = "Plot signal around the frequency"; break;
       case MENU_AUTOSTORE: v = "Fill memories from this band"; break;
       case MENU_ETM:      v = "Easy tuning: scan, then step"; break;
+      case MENU_MONITOR:  v = "Waterfall of the whole band"; break;
       case MENU_ONAIR:    v = "Stations broadcasting now"; break;
       case MENU_LOGIT:    sprintf(text, "Save to DX log (%d entries)", dxLogCount()); break;
       case MENU_MEMORY:
@@ -2914,6 +3026,20 @@ bool drawMenuValueHint(int x, int y)
       case MENU_PRESETS:    sprintf(text, "%d city lists", presetVisibleCount()); break;
       case MENU_MENUSTYLE:  v = simpleMenu? "Simple" : "Full"; break;
       case MENU_SEEKSENS:   v = seekSensDesc[seekSensIdx]; break;
+      case MENU_ALARM:      if(alarmOn) sprintf(text, "%02u:%02u", alarmMinutes / 60, alarmMinutes % 60); else v = "Off"; break;
+      case MENU_NIGHTTHEME:
+      {
+        int rise, set;
+        if(!nightThemeIdx) v = sunLocatorValid()? "Off" : "Off (set locator on web Config)";
+        else if(sunTimesUTC(&rise, &set))
+        {
+          int off = getCurrentUTCOffset() * 15;
+          rise = (rise + off + 1440) % 1440; set = (set + off + 1440) % 1440;
+          sprintf(text, "%s  rise %02d:%02d set %02d:%02d", theme[nightThemeIdx - 1].name, rise / 60, rise % 60, set / 60, set % 60);
+        }
+        else sprintf(text, "%s (needs locator and clock)", theme[nightThemeIdx - 1].name);
+        break;
+      }
       case MENU_BANK:       sprintf(text, "Bank %u of %d", bankIdx + 1, BANK_COUNT); break;
       case MENU_BRIGHTNESS: sprintf(text, "%d", currentBrt); break;
       case MENU_DATETIME:   v = clockAvailable()? clockGet() : "Clock not set"; break;
@@ -2980,6 +3106,8 @@ void drawSideBar(uint16_t cmd, int x, int y, int sx)
     case CMD_SEEKSENS:   drawSeekSens(x, y, sx);   break;
     case CMD_BANK:       drawBank(x, y, sx);       break;
     case CMD_ETM:        drawEtm(x, y, sx);        break;
+    case CMD_ALARM:      drawAlarm(x, y, sx);      break;
+    case CMD_NIGHTTHEME: drawNightTheme(x, y, sx); break;
     case CMD_MENUSTYLE:  drawMenuStyle(x, y, sx);  break;
     case CMD_TUNEACCEL:  drawToggle(MENU_TUNEACCEL, tuneAccel, x, y, sx); break;
     case CMD_BATTERY:    drawToggle(MENU_BATTERY, battPercent, x, y, sx); break;

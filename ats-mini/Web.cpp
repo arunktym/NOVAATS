@@ -5,6 +5,7 @@
 #include "Utils.h"
 #include "Menu.h"
 #include "Region.h"
+#include "Sun.h"
 #include "Memories.h"
 #include "Draw.h"
 #include "Splash.h"
@@ -75,6 +76,7 @@ static struct
   int layout, region, stereo, brightness, sleepTimer, sleepMode, offTimer;
   int usbMode, tcpMode, bleMode, rds;
   int utcOffset, themeIndex, country;
+  char locator[8];
   bool clamp, reverseScroll, halfStep, zoom;
   bool setClock;
   uint32_t epoch;
@@ -200,6 +202,7 @@ bool webTick()
   {
     // A new region applies its own defaults first; the other fields then override them
     if(regionIdx != configSettings.country) regionApply(configSettings.country, true);
+    strncpy(locator, configSettings.locator, sizeof(locator) - 1);
     utcOffsetIdx = configSettings.utcOffset;
     if(rdsModeIdx != configSettings.rds)
       doRDSMode(configSettings.rds - rdsModeIdx);
@@ -505,6 +508,11 @@ void webSetConfig(AsyncWebServerRequest *request)
   uint32_t epoch;
   bool setClock = false;
 
+  String loc = request->hasParam("locator", true)? request->getParam("locator", true)->value() : "";
+  loc.trim();
+  if(loc.length() && !sunLocatorToLatLon(loc.c_str(), nullptr, nullptr))
+    return request->send(400, "text/plain", "The locator must be a 4 or 6 character Maidenhead grid square, for example QF56od.");
+
   if(request->hasParam("datetime", true))
   {
     String dateTime = request->getParam("datetime", true)->value();
@@ -568,6 +576,8 @@ void webSetConfig(AsyncWebServerRequest *request)
     configSettings.layout = layout;
     configSettings.region = region;
     configSettings.country = country;
+    strncpy(configSettings.locator, loc.c_str(), sizeof(configSettings.locator) - 1);
+    configSettings.locator[sizeof(configSettings.locator) - 1] = 0;
     configSettings.stereo = stereo;
     configSettings.brightness = brightness;
     configSettings.sleepTimer = sleepTimer;
@@ -986,7 +996,7 @@ const String webConfigPage()
     {"off_timer", String(offTimer)}, {"audio_clamp", clamp? "CHECKED" : ""},
     {"scroll", reverseScroll? "CHECKED" : ""},
     {"half_step", halfStep? "CHECKED" : ""}, {"zoom", zoom? "CHECKED" : ""},
-    {"resolution", splashResolution}
+    {"resolution", splashResolution}, {"locator", String(locator)}
   }, {
     {"navigation", [](String &out) { webNavigation(out, "/config"); }},
     {"usb_options", [&](String &out) { webConfigOptions(out, usbModeDesc, getTotalUSBModes(), usbMode); }},

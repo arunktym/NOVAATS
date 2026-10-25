@@ -32,7 +32,8 @@
 #define CMD_AUTOSTORE  0x1D00 // |
 #define CMD_SOUND      0x1E00 // |
 #define CMD_ONAIR      0x1F00 // |
-#define CMD_ETM        0x1F80 //-+
+#define CMD_ETM        0x1F80 // |
+#define CMD_MONITOR    0x1FC0 //-+
 #define CMD_SETTINGS   0x2000 //-SETTINGS MODE starts here
 #define CMD_BRT        0x2100 // |
 #define CMD_CAL        0x2200 // |
@@ -65,7 +66,9 @@
 #define CMD_BATTERY    0x3D00 // |
 #define CMD_INVERT     0x3E00 // |
 #define CMD_SEEKSENS   0x3F00 // |
-#define CMD_BANK       0x4000 //-+
+#define CMD_BANK       0x4000 // |
+#define CMD_ALARM      0x4100 // |
+#define CMD_NIGHTTHEME 0x4200 //-+
 
 // UI Layouts
 #define UI_DEFAULT  0
@@ -164,6 +167,7 @@ bool currentUTCOffsetIsDST();
 const char *getCurrentUTCOffsetName();
 void startTour();
 void applyDisplayInvert();
+void alarmTick();
 bool drawMenuValueHint(int x, int y);
 extern uint8_t soundIdx;
 extern const char *const soundDesc[];
