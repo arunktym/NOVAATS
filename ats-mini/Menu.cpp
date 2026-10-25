@@ -16,6 +16,7 @@
 #include "Screens.h"
 #include "DxLog.h"
 #include "OnAir.h"
+#include "Banks.h"
 
 #include <time.h>
 
@@ -98,16 +99,17 @@ Band *getCurrentBand() { return(&bands[bandIdx]); }
 #define MENU_SEEK         5
 #define MENU_SCAN         6
 #define MENU_AUTOSTORE    7
-#define MENU_ONAIR        8
-#define MENU_LOGIT        9
-#define MENU_MEMORY      10
-#define MENU_SOUND       11
-#define MENU_SQUELCH     12
-#define MENU_BW          13
-#define MENU_AGC_ATT     14
-#define MENU_AVC         15
-#define MENU_SOFTMUTE    16
-#define MENU_SETTINGS    17
+#define MENU_ETM          8
+#define MENU_ONAIR        9
+#define MENU_LOGIT       10
+#define MENU_MEMORY      11
+#define MENU_SOUND       12
+#define MENU_SQUELCH     13
+#define MENU_BW          14
+#define MENU_AGC_ATT     15
+#define MENU_AVC         16
+#define MENU_SOFTMUTE    17
+#define MENU_SETTINGS    18
 
 int8_t menuIdx = MENU_VOLUME;
 
@@ -121,6 +123,7 @@ static const char *menu[] =
   "Seek",
   "Scan",
   "Auto Store",
+  "ETM",
   "On Air",
   "Log It",
   "Memory",
@@ -139,34 +142,36 @@ static const char *menu[] =
 
 #define MENU_REGION         0
 #define MENU_PRESETS        1
-#define MENU_MENUSTYLE      2
-#define MENU_BRIGHTNESS     3
-#define MENU_DATETIME       4
-#define MENU_UTCOFFSET      5
-#define MENU_CLOCK          6
-#define MENU_SLEEP          7
-#define MENU_SLEEPMODE      8
-#define MENU_OFFTIMER       9
-#define MENU_THEME         10
-#define MENU_UI            11
-#define MENU_INVERT        12
-#define MENU_ZOOM          13
-#define MENU_SCROLL        14
-#define MENU_TUNEACCEL     15
-#define MENU_BATTERY       16
-#define MENU_RDS           17
-#define MENU_FM_STEREO     18
-#define MENU_FM_REGION     19
-#define MENU_CALIBRATION   20
-#define MENU_DSP_PATCHES   21
-#define MENU_LOADEIBI      22
-#define MENU_UPDATEFW      23
-#define MENU_USBMODE       24
-#define MENU_TCPMODE       25
-#define MENU_BLEMODE       26
-#define MENU_WIFIMODE      27
-#define MENU_TOUR          28
-#define MENU_ABOUT         29
+#define MENU_BANK           2
+#define MENU_MENUSTYLE      3
+#define MENU_BRIGHTNESS     4
+#define MENU_DATETIME       5
+#define MENU_UTCOFFSET      6
+#define MENU_CLOCK          7
+#define MENU_SLEEP          8
+#define MENU_SLEEPMODE      9
+#define MENU_OFFTIMER      10
+#define MENU_THEME         11
+#define MENU_UI            12
+#define MENU_INVERT        13
+#define MENU_ZOOM          14
+#define MENU_SCROLL        15
+#define MENU_TUNEACCEL     16
+#define MENU_SEEKSENS      17
+#define MENU_BATTERY       18
+#define MENU_RDS           19
+#define MENU_FM_STEREO     20
+#define MENU_FM_REGION     21
+#define MENU_CALIBRATION   22
+#define MENU_DSP_PATCHES   23
+#define MENU_LOADEIBI      24
+#define MENU_UPDATEFW      25
+#define MENU_USBMODE       26
+#define MENU_TCPMODE       27
+#define MENU_BLEMODE       28
+#define MENU_WIFIMODE      29
+#define MENU_TOUR          30
+#define MENU_ABOUT         31
 
 
 static uint8_t updateFwIdx = 0;
@@ -178,6 +183,7 @@ static const char *settings[] =
 {
   "Region",
   "Stations",
+  "Mem Bank",
   "Menu Style",
   "Brightness",
   "Date/Time",
@@ -192,6 +198,7 @@ static const char *settings[] =
   "Zoom Menu",
   "Scroll Dir.",
   "Tune Accel",
+  "Seek Sens.",
   "Battery",
   "RDS",
   "FM Stereo",
@@ -375,6 +382,80 @@ void applySoundProfile(bool save)
   doAvc(0);
   doSoftMute(0);
   if(save) prefsRequestSave(SAVE_SETTINGS | SAVE_CUR_BAND);
+}
+
+//
+// Seek sensitivity: RSSI/SNR thresholds used by the hardware seek
+//
+uint8_t seekSensIdx = 1;
+const char *const seekSensDesc[] = { "Low", "Normal", "High" };
+int getTotalSeekSens() { return(ITEM_COUNT(seekSensDesc)); }
+
+void applySeekThresholds()
+{
+  // {FM RSSI, FM SNR, AM RSSI, AM SNR}: Low stops only on strong stations, High on almost anything
+  static const uint8_t thresholds[3][4] = { { 14, 5, 22, 7 }, { 5, 2, 10, 3 }, { 2, 1, 5, 1 } };
+  const uint8_t *t = thresholds[seekSensIdx > 2? 1 : seekSensIdx];
+  if(currentMode == FM)
+  {
+    rx.setSeekFmRssiThreshold(t[0]);
+    rx.setSeekFmSNRThreshold(t[1]);
+  }
+  else
+  {
+    rx.setSeekAmRssiThreshold(t[2]);
+    rx.setSeekAmSNRThreshold(t[3]);
+  }
+}
+
+static void doSeekSens(int16_t enc)
+{
+  seekSensIdx = wrap_range(seekSensIdx, enc, 0, LAST_ITEM(seekSensDesc));
+  applySeekThresholds();
+  prefsRequestSave(SAVE_SETTINGS);
+}
+
+static uint8_t bankMenuIdx = 0;
+static void doBank(int16_t enc)
+{
+  bankMenuIdx = wrap_range(bankMenuIdx, enc, 0, BANK_COUNT - 1);
+}
+
+static void clickBank(bool shortPress)
+{
+  char text[24];
+  if(bankMenuIdx != bankIdx)
+  {
+    if(bankSwitch(bankMenuIdx))
+    {
+      sprintf(text, "Bank %u loaded", bankIdx + 1);
+      statusShow("Memories", text);
+    }
+    else statusShow("Memories", "Bank switch failed");
+  }
+  currentCmd = CMD_NONE;
+}
+
+static void doEtm(int16_t enc)
+{
+  etmStep(enc);
+  prefsRequestSave(SAVE_CUR_BAND);
+}
+
+static void clickEtmScan()
+{
+  char text[32];
+  if(isSSB()) { statusShow("ETM", "FM and AM only"); return; }
+  statusShow("ETM scan", "Click to stop", 0);
+  drawScreen();
+  int n = etmScan();
+  if(n)
+  {
+    sprintf(text, "%d stations, rotate to step", n);
+    statusShow("ETM", text, 3000);
+    currentCmd = CMD_ETM;
+  }
+  else statusShow("ETM", "No stations found", 3000);
 }
 
 static void doSound(int16_t enc)
@@ -1572,6 +1653,10 @@ static void clickMenu(int cmd, bool shortPress)
       currentCmd = CMD_SOUND;
       break;
 
+    case MENU_ETM:
+      clickEtmScan();
+      break;
+
     case MENU_ONAIR:
       onAirCollect();
       currentCmd = CMD_ONAIR;
@@ -1610,6 +1695,8 @@ static void clickSettings(int cmd, bool shortPress)
       currentCmd = CMD_PRESETS;
       break;
     case MENU_MENUSTYLE:  currentCmd = CMD_MENUSTYLE; break;
+    case MENU_SEEKSENS:   currentCmd = CMD_SEEKSENS; break;
+    case MENU_BANK:       bankMenuIdx = bankIdx; currentCmd = CMD_BANK; break;
     case MENU_CLOCK:      currentCmd = CMD_CLOCKMODE; break;
     case MENU_TUNEACCEL:  currentCmd = CMD_TUNEACCEL; break;
     case MENU_BATTERY:    currentCmd = CMD_BATTERY; break;
@@ -1685,6 +1772,9 @@ bool doSideBar(uint16_t cmd, int16_t enc, int16_t enca)
     case CMD_PRESETS:    doPresets(scrollDirection * enc);break;
     case CMD_CLOCKMODE:  doClockMode(scrollDirection * enc);break;
     case CMD_SOUND:      doSound(scrollDirection * enc);break;
+    case CMD_SEEKSENS:   doSeekSens(scrollDirection * enc);break;
+    case CMD_BANK:       doBank(scrollDirection * enc);break;
+    case CMD_ETM:        doEtm(enc);break;
     case CMD_ONAIR:      onAirScroll(scrollDirection * enc);break;
     case CMD_MENUSTYLE:  doMenuStyle(enc);break;
     case CMD_TUNEACCEL:  doTuneAccel(enc);break;
@@ -1744,6 +1834,7 @@ bool clickHandler(uint16_t cmd, bool shortPress)
     case CMD_REGION:   clickRegion(shortPress);break;
     case CMD_PRESETS:  clickPresets(shortPress);break;
     case CMD_TOUR:     clickTour(shortPress);break;
+    case CMD_BANK:     clickBank(shortPress);break;
     case CMD_ONAIR:
       if(onAirTune())
       {
@@ -2590,6 +2681,58 @@ static void drawSound(int x, int y, int sx)
   }
 }
 
+static void drawSeekSens(int x, int y, int sx)
+{
+  drawCommon(settings[MENU_SEEKSENS], x, y, sx, true);
+  int count = ITEM_COUNT(seekSensDesc);
+  for(int i=-2 ; i<3 ; i++)
+  {
+    int idx = (seekSensIdx + count + i) % count;
+    if(i==0) {
+      drawZoomedMenu(seekSensDesc[idx]);
+      spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
+    } else {
+      spr.setTextColor(TH.menu_item);
+    }
+    spr.setTextDatum(MC_DATUM);
+    spr.drawString(seekSensDesc[idx], 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
+  }
+}
+
+static void drawBank(int x, int y, int sx)
+{
+  char text[16];
+  drawCommon(settings[MENU_BANK], x, y, sx, true);
+  for(int i=-2 ; i<3 ; i++)
+  {
+    int idx = (bankMenuIdx + BANK_COUNT + i) % BANK_COUNT;
+    if(BANK_COUNT < 5 && (bankMenuIdx + i < 0 || bankMenuIdx + i >= BANK_COUNT)) continue;
+    sprintf(text, "Bank %d%s", idx + 1, idx == bankIdx? " *" : "");
+    if(i==0) {
+      drawZoomedMenu(text);
+      spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
+    } else {
+      spr.setTextColor(TH.menu_item);
+    }
+    spr.setTextDatum(MC_DATUM);
+    spr.drawString(text, 40+x+(sx/2), 64+y+(i*16), FONT_SMALL);
+  }
+}
+
+static void drawEtm(int x, int y, int sx)
+{
+  char text[16];
+  drawCommon(menu[MENU_ETM], x, y, sx);
+  sprintf(text, "%d/%d", etmCount()? etmIndex() + 1 : 0, etmCount());
+  drawZoomedMenu(text);
+  spr.setTextDatum(MC_DATUM);
+  spr.setTextColor(TH.menu_param);
+  spr.drawString(text, 40+x+(sx/2), 56+y, FONT_LARGE);
+  spr.setTextColor(TH.menu_item);
+  spr.drawString("rotate: next", 40+x+(sx/2), 84+y, FONT_SMALL);
+  spr.drawString("click: exit", 40+x+(sx/2), 98+y, FONT_SMALL);
+}
+
 static void drawClockMode(int x, int y, int sx)
 {
   drawCommon(settings[MENU_CLOCK], x, y, sx, true);
@@ -2744,6 +2887,7 @@ bool drawMenuValueHint(int x, int y)
       case MENU_SEEK:     v = seekMode()==SEEK_SCHEDULE? "Schedule mode" : "Rotate to seek up/down"; break;
       case MENU_SCAN:     v = "Plot signal around the frequency"; break;
       case MENU_AUTOSTORE: v = "Fill memories from this band"; break;
+      case MENU_ETM:      v = "Easy tuning: scan, then step"; break;
       case MENU_ONAIR:    v = "Stations broadcasting now"; break;
       case MENU_LOGIT:    sprintf(text, "Save to DX log (%d entries)", dxLogCount()); break;
       case MENU_MEMORY:
@@ -2769,6 +2913,8 @@ bool drawMenuValueHint(int x, int y)
       case MENU_REGION:     v = regions[regionIdx].name; break;
       case MENU_PRESETS:    sprintf(text, "%d city lists", presetVisibleCount()); break;
       case MENU_MENUSTYLE:  v = simpleMenu? "Simple" : "Full"; break;
+      case MENU_SEEKSENS:   v = seekSensDesc[seekSensIdx]; break;
+      case MENU_BANK:       sprintf(text, "Bank %u of %d", bankIdx + 1, BANK_COUNT); break;
       case MENU_BRIGHTNESS: sprintf(text, "%d", currentBrt); break;
       case MENU_DATETIME:   v = clockAvailable()? clockGet() : "Clock not set"; break;
       case MENU_UTCOFFSET:  v = getCurrentUTCOffsetName(); break;
@@ -2831,6 +2977,9 @@ void drawSideBar(uint16_t cmd, int x, int y, int sx)
     case CMD_PRESETS:    drawPresets(x, y, sx);    break;
     case CMD_CLOCKMODE:  drawClockMode(x, y, sx);  break;
     case CMD_SOUND:      drawSound(x, y, sx);      break;
+    case CMD_SEEKSENS:   drawSeekSens(x, y, sx);   break;
+    case CMD_BANK:       drawBank(x, y, sx);       break;
+    case CMD_ETM:        drawEtm(x, y, sx);        break;
     case CMD_MENUSTYLE:  drawMenuStyle(x, y, sx);  break;
     case CMD_TUNEACCEL:  drawToggle(MENU_TUNEACCEL, tuneAccel, x, y, sx); break;
     case CMD_BATTERY:    drawToggle(MENU_BATTERY, battPercent, x, y, sx); break;

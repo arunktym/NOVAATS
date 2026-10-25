@@ -450,10 +450,8 @@ void useBand(Band *band)
     // rx.setTuneFrequencyAntennaCapacitor(0);
     rx.setSeekFmLimits(minFreq, maxFreq);
 
-    // More sensitive seek thresholds
-    // https://github.com/pu2clr/SI4735/issues/7#issuecomment-810963604
-    rx.setSeekFmRssiThreshold(5); // default is 20
-    rx.setSeekFmSNRThreshold(2); // default is 3
+    // Seek thresholds follow the Seek Sensitivity setting
+    applySeekThresholds();
 
     rx.setFMDeEmphasis(fmRegions[FmRegionIdx].value);
     applyFmStereo();
@@ -468,10 +466,8 @@ void useBand(Band *band)
     if(band->bandMode==AM)
     {
       rx.setAM(minFreq, maxFreq, receiverFreq, freqFromHz(getCurrentStep()->step, currentMode));
-      // More sensitive seek thresholds
-      // https://github.com/pu2clr/SI4735/issues/7#issuecomment-810963604
-      rx.setSeekAmRssiThreshold(10); // default is 25
-      rx.setSeekAmSNRThreshold(3); // default is 5
+      // Seek thresholds follow the Seek Sensitivity setting
+      applySeekThresholds();
     }
     else
     {
@@ -844,7 +840,7 @@ void loop()
   // Disable commands control. The first-boot region setup stays open until a region is chosen.
   if((currentTime - elapsedCommand) > ELAPSED_COMMAND)
   {
-    if(currentCmd != CMD_NONE && currentCmd != CMD_SEEK && currentCmd != CMD_SCAN && currentCmd != CMD_MEMORY &&
+    if(currentCmd != CMD_NONE && currentCmd != CMD_SEEK && currentCmd != CMD_SCAN && currentCmd != CMD_MEMORY && currentCmd != CMD_ETM &&
        currentCmd != CMD_TOUR && currentCmd != CMD_ONAIR &&
        !(regionSetupPending && (currentCmd == CMD_REGION || currentCmd == CMD_PRESETS)))
     {

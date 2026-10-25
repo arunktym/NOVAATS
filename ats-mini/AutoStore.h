@@ -9,3 +9,10 @@
 int autoStoreRun();
 
 #endif // AUTOSTORE_H
+
+// ETM (easy tuning): scan the band once into a temporary list, then step
+// through the stations found with the encoder.
+int etmScan();                 // Returns the number of stations found
+int etmCount();
+int etmIndex();
+bool etmStep(int16_t enc);     // Tune to the next/previous found station

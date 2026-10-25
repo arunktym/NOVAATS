@@ -31,7 +31,8 @@
 #define CMD_SQUELCH    0x1C00 // |
 #define CMD_AUTOSTORE  0x1D00 // |
 #define CMD_SOUND      0x1E00 // |
-#define CMD_ONAIR      0x1F00 //-+
+#define CMD_ONAIR      0x1F00 // |
+#define CMD_ETM        0x1F80 //-+
 #define CMD_SETTINGS   0x2000 //-SETTINGS MODE starts here
 #define CMD_BRT        0x2100 // |
 #define CMD_CAL        0x2200 // |
@@ -62,7 +63,9 @@
 #define CMD_MENUSTYLE  0x3B00 // |
 #define CMD_TUNEACCEL  0x3C00 // |
 #define CMD_BATTERY    0x3D00 // |
-#define CMD_INVERT     0x3E00 //-+
+#define CMD_INVERT     0x3E00 // |
+#define CMD_SEEKSENS   0x3F00 // |
+#define CMD_BANK       0x4000 //-+
 
 // UI Layouts
 #define UI_DEFAULT  0
@@ -116,6 +119,7 @@ extern const FMRegion fmRegions[];
 extern const char *const fmStereoDesc[];
 extern const char *const sleepModeDesc[];
 extern const char *const clockModeDesc[];
+extern const char *const seekSensDesc[];
 extern const char *const uiLayoutDesc[];
 extern const char *const usbModeDesc[];
 extern const char *const tcpModeDesc[];

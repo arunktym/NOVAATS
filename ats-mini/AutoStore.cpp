@@ -83,3 +83,62 @@ int autoStoreRun()
   muteOn(MUTE_TEMP, false, !audioClamp);
   return(stored);
 }
+
+//
+// ETM: temporary station list for quick stepping
+//
+#define ETM_MAX 200
+static uint32_t *etmList = nullptr;
+static int etmTotal = 0;
+static int etmCur = 0;
+static uint8_t etmBand = 255;
+
+int etmCount() { return(etmBand == bandIdx? etmTotal : 0); }
+int etmIndex() { return(etmCur); }
+
+int etmScan()
+{
+  if(isSSB()) return(0);
+  if(!etmList) etmList = static_cast<uint32_t *>(ps_malloc(ETM_MAX * sizeof(uint32_t)));
+  if(!etmList) return(0);
+
+  etmTotal = 0;
+  etmCur = 0;
+  etmBand = bandIdx;
+
+  const Band *band = getCurrentBand();
+  muteOn(MUTE_TEMP, true, !audioClamp);
+  updateFrequency(band->minimumFreq, false);
+  uint32_t lastFreq = currentFrequency;
+  clearStationInfo();
+  rssi = snr = 0;
+  seekStop = false;
+
+  for(int guard=0 ; guard<ETM_MAX ; guard++)
+  {
+    if(consumeAbortPending()) break;
+    rx.seekStationProgress(showFrequencySeek, consumeAbortPending, 1);
+    uint32_t freq = freqToHz(rx.getFrequency(), currentMode);
+    if(freq<=lastFreq) break;
+    lastFreq = freq;
+    etmList[etmTotal++] = freq;
+  }
+
+  if(etmTotal) updateFrequency(etmList[0], false);
+  else updateFrequency(freqToHz(rx.getFrequency(), currentMode), true);
+  clearStationInfo();
+  identifyFrequency(currentFrequency);
+  muteOn(MUTE_TEMP, false, !audioClamp);
+  return(etmTotal);
+}
+
+bool etmStep(int16_t enc)
+{
+  if(!etmCount()) return(false);
+  etmCur = (etmCur + enc) % etmTotal;
+  if(etmCur < 0) etmCur += etmTotal;
+  updateFrequency(etmList[etmCur], false);
+  clearStationInfo();
+  identifyFrequency(currentFrequency);
+  return(true);
+}

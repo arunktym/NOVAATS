@@ -4,6 +4,7 @@
 #include "Utils.h"
 #include "Menu.h"
 #include "Region.h"
+#include "Banks.h"
 #include "Memories.h"
 #include <LittleFS.h>
 #include "nvs_flash.h"
@@ -214,6 +215,8 @@ void prefsSave(uint32_t items)
     prefs.putBool("Invert",       displayInvert);  // Inverted display
     prefs.putBool("BattPercent",  battPercent);    // Battery percentage
     prefs.putUChar("Sound",       soundIdx);       // Sound profile
+    prefs.putUChar("SeekSens",    seekSensIdx);    // Seek sensitivity
+    prefs.putUChar("Bank",        bankIdx);        // Memory bank
     prefs.putUChar("RDSMode",     rdsModeIdx);     // RDS mode
     prefs.putUChar("SleepMode",   sleepModeIdx);   // Sleep mode
     prefs.putUChar("ZoomMenu",    zoomMenu);       // TRUE: Zoom menu
@@ -306,6 +309,8 @@ bool prefsLoad(uint32_t items)
     displayInvert  = prefs.getBool("Invert", displayInvert);    // Inverted display
     battPercent    = prefs.getBool("BattPercent", battPercent); // Battery percentage
     soundIdx       = prefs.getUChar("Sound", soundIdx);         // Sound profile
+    seekSensIdx    = prefs.getUChar("SeekSens", seekSensIdx);   // Seek sensitivity
+    bankIdx        = prefs.getUChar("Bank", bankIdx);           // Memory bank
     rdsModeIdx     = prefs.getUChar("RDSMode", rdsModeIdx);     // RDS mode
     sleepModeIdx   = prefs.getUChar("SleepMode", sleepModeIdx); // Sleep mode
     zoomMenu       = prefs.getUChar("ZoomMenu", zoomMenu);      // TRUE: Zoom menu

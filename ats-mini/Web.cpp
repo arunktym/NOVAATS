@@ -18,6 +18,7 @@
 #include "PageMemory.h"
 #include "PageConfig.h"
 #include "PageLog.h"
+#include "PageRemote.h"
 #include "DxLog.h"
 #include "PageWiFi.h"
 #include "PageUpdate.h"
@@ -63,6 +64,8 @@ static const String webMemoryPage();
 static const String webConfigPage();
 static const String webWiFiPage();
 static const String webLogPage();
+static const String webRemotePage();
+static String webStatusJson();
 
 // Apply Config settings on the main task, alongside receiver controls.
 static struct
@@ -78,6 +81,33 @@ static struct
 } configSettings;
 
 static std::atomic<int> pendingWiFiMode{-1};
+
+// Web remote control: keys queued by the browser are fed to the ad hoc
+// command parser on the main task, with the output discarded.
+static std::mutex remoteKeyMutex;
+static String remoteKeyQueue;
+static RemoteState webRemoteState;
+
+class NullStream : public Stream
+{
+public:
+  int available() override { return 0; }
+  int read() override { return -1; }
+  int peek() override { return -1; }
+  size_t write(uint8_t) override { return 1; }
+  size_t write(const uint8_t *, size_t size) override { return size; }
+  int availableForWrite() override { return 1024; }
+};
+static NullStream nullStream;
+
+static InputEvent webRemoteReadInput(uint8_t &byte)
+{
+  std::lock_guard<std::mutex> lock(remoteKeyMutex);
+  if(!remoteKeyQueue.length()) return InputEvent::NoData;
+  byte = (uint8_t)remoteKeyQueue[0];
+  remoteKeyQueue.remove(0, 1);
+  return InputEvent::Byte;
+}
 
 struct SplashUploadState
 {
@@ -159,6 +189,12 @@ bool webTick()
 {
   otaTick();
   bool redraw = patchesTick();
+  // Execute up to a few queued remote keys per loop
+  for(int n=0 ; n<4 ; n++)
+  {
+    { std::lock_guard<std::mutex> lock(remoteKeyMutex); if(!remoteKeyQueue.length()) break; }
+    redraw |= remoteLoop(&nullStream, &webRemoteState, webRemoteReadInput);
+  }
   std::unique_lock<std::mutex> lock(configSettings.mutex);
   if(configSettings.pending)
   {
@@ -236,6 +272,29 @@ void webInit()
     request->send(200, "text/html", webMemoryPage());
   });
   server.on("/memory", HTTP_POST, webSetMemories);
+
+  server.on("/remote", HTTP_GET, [] (AsyncWebServerRequest *request) {
+    if(!webIsAuthenticated(request)) return request->requestAuthentication();
+    request->send(200, "text/html", webRemotePage());
+  });
+  server.on("/remote/key", HTTP_POST, [] (AsyncWebServerRequest *request) {
+    if(!webIsAuthenticated(request)) return request->requestAuthentication();
+    String keys;
+    if(request->hasParam("k", true)) keys = request->getParam("k", true)->value();
+    if(request->hasParam("f", true)) keys = "F" + request->getParam("f", true)->value() + "\n";
+    // Only single-character commands and the F frequency command are accepted
+    for(size_t i=0 ; i<keys.length() ; i++)
+      if(!strchr("RrEeBbMmSsWwAaVvLlOoIiF0123456789\n", keys[i])) return request->send(400, "text/plain", "Invalid key.");
+    {
+      std::lock_guard<std::mutex> lock(remoteKeyMutex);
+      if(remoteKeyQueue.length() + keys.length() > 64) return request->send(429, "text/plain", "Too many queued keys.");
+      remoteKeyQueue += keys;
+    }
+    request->send(204);
+  });
+  server.on("/status.json", HTTP_GET, [] (AsyncWebServerRequest *request) {
+    request->send(200, "application/json", webStatusJson());
+  });
 
   server.on("/log", HTTP_GET, [] (AsyncWebServerRequest *request) {
     if(!webIsAuthenticated(request)) return request->requestAuthentication();
@@ -815,6 +874,39 @@ static void webConfigOptions(String &out, const char *const *labels, int count, 
       {"value", String(index)}, {"selected", index==selected? "SELECTED" : ""}, {"label", labels[index]}
     });
   }
+}
+
+static String webJsonEscape(const char *text)
+{
+  String out;
+  for( ; *text ; text++)
+  {
+    if(*text == '"' || *text == '\\') { out += '\\'; out += *text; }
+    else if((uint8_t)*text < ' ') continue;
+    else out += *text;
+  }
+  return out;
+}
+
+static String webStatusJson()
+{
+  char freq[24];
+  if(currentMode == FM) snprintf(freq, sizeof(freq), "%.2f MHz", currentFrequency / 1000000.0);
+  else snprintf(freq, sizeof(freq), "%.3f kHz", currentFrequency / 1000.0);
+  const char *station = getStationName();
+  if(*station == 0xFF) station++;
+  String json = "{\"frequency\":\"" + String(freq) + "\",\"hz\":" + String(currentFrequency) +
+    ",\"band\":\"" + webJsonEscape(getCurrentBand()->bandName) + "\",\"mode\":\"" + bandModeDesc[currentMode] +
+    "\",\"station\":\"" + webJsonEscape(station) + "\",\"rssi\":" + String(rssi) + ",\"snr\":" + String(snr) +
+    ",\"volume\":" + String(volume) + ",\"battery\":" + String(batteryMonitor(), 2) + "}";
+  return json;
+}
+
+static const String webRemotePage()
+{
+  return webPage(pageRemote, pageRemoteTitle, {{"title", pageRemoteTitle}}, {
+    {"navigation", [](String &out) { webNavigation(out, "/remote"); }}
+  });
 }
 
 // Render the CSV log as a table, newest first

@@ -210,6 +210,8 @@ extern bool simpleMenu;
 extern bool tuneAccel;
 extern bool displayInvert;
 extern bool battPercent;
+extern uint8_t seekSensIdx;
+void applySeekThresholds();
 extern bool zoomMenu;
 extern int8_t scrollDirection;
 extern bool encoderHalfStep;
