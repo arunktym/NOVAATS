@@ -3,7 +3,7 @@
 
 #include <Arduino.h>
 
-static const char pageWiFiTitle[] PROGMEM = "ATS-Mini Wi-Fi";
+static const char pageWiFiTitle[] PROGMEM = "NOVAATS Wi-Fi";
 
 static const char pageWiFi[] PROGMEM = R"HTML(<H1>{{title}}</H1>
 {{{navigation}}}

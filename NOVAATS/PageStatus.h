@@ -3,7 +3,7 @@
 
 #include <Arduino.h>
 
-static const char pageStatusTitle[] PROGMEM = "ATS-Mini Status";
+static const char pageStatusTitle[] PROGMEM = "NOVAATS Status";
 
 static const char pageStatus[] PROGMEM = R"HTML(<H1>{{title}}</H1>
 {{{navigation}}}

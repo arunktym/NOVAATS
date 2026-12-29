@@ -29,12 +29,12 @@ void drawNovaatsSplash()
   spr.fillSprite(TFT_BLACK);
 
   // Wordmark
-  drawNovaatsMark(DISPLAY_WIDTH / 2 - 52, 70, 22, 0x4FDF, 0xFD20, TFT_WHITE);
+  drawNovaatsMark((DISPLAY_WIDTH - 10 - spr.textWidth("NOVAATS", FONT_LARGE)) / 2, 70, 22, 0x4FDF, 0xFD20, TFT_WHITE);
 
   // Tagline and version
   spr.setTextDatum(MC_DATUM);
   spr.setTextColor(0xBDF7);
-  spr.drawString("pocket receiver firmware by Pentapod", DISPLAY_WIDTH / 2, 112, FONT_SMALL);
+  spr.drawString("pocket receiver firmware", DISPLAY_WIDTH / 2, 112, FONT_SMALL);
   spr.setTextColor(0x7BEF);
   spr.drawString(getVersion(true), DISPLAY_WIDTH / 2, 150, FONT_SMALL);
 

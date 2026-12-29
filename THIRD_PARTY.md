@@ -38,8 +38,8 @@ anyone can rebuild the firmware with a modified copy of those libraries.
 
 | Data | Used for | Licence |
 |------|----------|---------|
-| [Natural Earth](https://www.naturalearthdata.com/) 1:110m land polygons | The grey-line world map (`ats-mini/WorldMap.h`, rasterised to a 320x160 bitmap) | Public domain |
-| Station preset lists (`ats-mini/Presets.cpp`) | Stations setting | Compiled from publicly known broadcast frequencies; facts, not copyrightable |
+| [Natural Earth](https://www.naturalearthdata.com/) 1:110m land polygons | The grey-line world map (`NOVAATS/WorldMap.h`, rasterised to a 320x160 bitmap) | Public domain |
+| Station preset lists (`NOVAATS/Presets.cpp`) | Stations setting | Compiled from publicly known broadcast frequencies; facts, not copyrightable |
 | Region profiles, time zone rules, IBP beacon list, BoM/WWVH frequencies | Region setting, clock, named frequencies | Public facts and published standards |
 
 ## Documentation

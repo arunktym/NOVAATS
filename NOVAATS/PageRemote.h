@@ -3,7 +3,7 @@
 
 #include <Arduino.h>
 
-static const char pageRemoteTitle[] PROGMEM = "ATS-Mini Remote";
+static const char pageRemoteTitle[] PROGMEM = "NOVAATS Remote";
 
 static const char pageRemote[] PROGMEM = R"HTML(<STYLE>
   .RC { max-width: 480px; margin: 0 auto; padding: 0 0.5em; }

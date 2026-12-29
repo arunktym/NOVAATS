@@ -3,7 +3,7 @@
 
 #include <Arduino.h>
 
-static const char pageConfigTitle[] PROGMEM = "ATS-Mini Config";
+static const char pageConfigTitle[] PROGMEM = "NOVAATS Config";
 
 static const char pageConfig[] PROGMEM = R"HTML(<H1>{{title}}</H1>
 {{{navigation}}}

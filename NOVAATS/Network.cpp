@@ -282,7 +282,7 @@ void netInit(uint8_t netMode)
   if(netMode != NET_SYNC)
   {
     webInit();
-    MDNS.begin("atsmini");
+    MDNS.begin("novaats");
     MDNS.addService("http", "tcp", 80);
   }
 
@@ -298,7 +298,7 @@ void netInit(uint8_t netMode)
     wifiStartScan();
   }
   else
-    statusShow("Use Access Point " RECEIVER_NAME, "IP : 10.1.1.1 or atsmini.local");
+    statusShow("Use Access Point " RECEIVER_NAME, "IP : 10.1.1.1 or novaats.local");
 }
 
 bool ntpIsAvailable()
@@ -424,7 +424,7 @@ static void wifiConnected(uint32_t now)
     statusShow("Synchronizing time...", nullptr, 0);
   else
     statusShow(("Connected to WiFi network (" + WiFi.SSID() + ")").c_str(),
-               ("IP : " + WiFi.localIP().toString() + " or atsmini.local").c_str());
+               ("IP : " + WiFi.localIP().toString() + " or novaats.local").c_str());
 }
 
 static void wifiConnectionFailed()

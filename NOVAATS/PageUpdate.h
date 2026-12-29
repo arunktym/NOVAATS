@@ -3,7 +3,7 @@
 
 #include <Arduino.h>
 
-static const char pageUpdateTitle[] PROGMEM = "ATS-Mini Update";
+static const char pageUpdateTitle[] PROGMEM = "NOVAATS Update";
 
 static const char pageUpdate[] PROGMEM = R"HTML(<H1>{{title}}</H1>
 {{{navigation}}}
@@ -20,7 +20,7 @@ static const char pageUpdate[] PROGMEM = R"HTML(<H1>{{title}}</H1>
         <!-- Size must precede the file for the first upload callback. -->
         <INPUT TYPE="HIDDEN" NAME="size">
         <P><INPUT TYPE="FILE" NAME="firmware" ARIA-LABEL="Firmware file" ACCEPT=".bin" REQUIRED {{disabled}}></P>
-        <SMALL>Use the <CODE>-ota.bin</CODE> or <CODE>ats-mini.ino.bin</CODE> for your receiver variant.</SMALL>
+        <SMALL>Use the <CODE>-ota.bin</CODE> or <CODE>NOVAATS.ino.bin</CODE> for your receiver variant.</SMALL>
         <DIV CLASS="HEADING" STYLE="padding: 0.5em; margin-top: 1em;">
           <BUTTON TYPE="SUBMIT" STYLE="padding: 0.5em 2em;" {{disabled}}>Upload</BUTTON>
         </DIV>

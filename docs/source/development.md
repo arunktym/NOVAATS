@@ -16,16 +16,16 @@ A short video tutorial on how to build a custom firmware version ([YouTube mirro
 3. Compile and flash the firmware
 
 ```shell
-arduino-cli compile --clean -e -p COM_PORT -u ats-mini
+arduino-cli compile --clean -e -p COM_PORT -u NOVAATS
 ```
 
-Build profiles are defined in `ats-mini/sketch.yaml`. Choose the profile matching your receiver's PSRAM with `--profile`: `esp32s3-ospi` for Octal PSRAM or `esp32s3-qspi` for Quad PSRAM. Without this option, Arduino CLI uses `esp32s3-ospi`.
+Build profiles are defined in `NOVAATS/sketch.yaml`. Choose the profile matching your receiver's PSRAM with `--profile`: `esp32s3-ospi` for Octal PSRAM or `esp32s3-qspi` for Quad PSRAM. Without this option, Arduino CLI uses `esp32s3-ospi`.
 
 To compile without flashing:
 
 ```shell
-arduino-cli compile --clean --profile esp32s3-ospi ats-mini
-arduino-cli compile --clean --profile esp32s3-qspi ats-mini
+arduino-cli compile --clean --profile esp32s3-ospi NOVAATS
+arduino-cli compile --clean --profile esp32s3-qspi NOVAATS
 ```
 
 Run the command for your profile. Add `-e` to export the firmware binaries, and `-p COM_PORT -u` to flash them. Arduino CLI installs the platform and library versions specified in the selected profile automatically.
@@ -50,13 +50,13 @@ The available options are:
 To set an option, add the `--build-property` command line argument like this:
 
 ```shell
-arduino-cli compile --build-property "compiler.cpp.extra_flags=-DLILYGO_SI473X" --clean -e -p COM_PORT -u ats-mini
+arduino-cli compile --build-property "compiler.cpp.extra_flags=-DLILYGO_SI473X" --clean -e -p COM_PORT -u NOVAATS
 ```
 
 For example, to lower Bluetooth LE and Wi-Fi TX power:
 
 ```shell
-arduino-cli compile --build-property "compiler.cpp.extra_flags=-DBLE_POWER_LEVEL=ESP_PWR_LVL_N12 -DWIFI_POWER_LEVEL=WIFI_POWER_13dBm" --clean -e -p COM_PORT -u ats-mini
+arduino-cli compile --build-property "compiler.cpp.extra_flags=-DBLE_POWER_LEVEL=ESP_PWR_LVL_N12 -DWIFI_POWER_LEVEL=WIFI_POWER_13dBm" --clean -e -p COM_PORT -u NOVAATS
 ```
 
 ## Using the make command
@@ -73,7 +73,7 @@ To set Bluetooth LE and Wi-Fi TX power with `make`:
 BLE_POWER_LEVEL=ESP_PWR_LVL_N12 WIFI_POWER_LEVEL=WIFI_POWER_13dBm PORT=/dev/tty.usbmodem14401 make upload
 ```
 
-When adding, removing, or renaming firmware source or header files, update the `SRC` and `HEADERS` lists in `ats-mini/Makefile` so `make` tracks the correct build dependencies.
+When adding, removing, or renaming firmware source or header files, update the `SRC` and `HEADERS` lists in `NOVAATS/Makefile` so `make` tracks the correct build dependencies.
 
 ## Decoding stack traces
 
@@ -104,7 +104,7 @@ To decode a stack trace (printed via serial port) use the following tool: <https
 
 ## Web pages
 
-The web UI templates live in `ats-mini/Page*.h`. Edit the HTML, CSS, and JavaScript inside the `R"HTML(...)HTML"` raw strings; no generation step is needed before compiling.
+The web UI templates live in `NOVAATS/Page*.h`. Edit the HTML, CSS, and JavaScript inside the `R"HTML(...)HTML"` raw strings; no generation step is needed before compiling.
 
 `PageCommon.h` contains the shared document layout, navigation, and styles. The other page headers contain each page and its repeated fragments. `Web.cpp` supplies the values and handles requests.
 

@@ -20,17 +20,12 @@ static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px
 #define RECEIVER_NAME  "NOVAATS"
 #define FIRMWARE_URL   "https://github.com/arunktym/NOVAATS"
 #define MANUAL_URL     "https://github.com/arunktym/NOVAATS#readme"
-#define UPSTREAM_URL   "https://github.com/esp32-si4732/ats-mini"
-#define AUTHORS_LINE1  "Authors: PU2CLR (Ricardo Caratti),"
-#define AUTHORS_LINE2  "Volos Projects, Ralph Xavier, Sunnygold,"
-#define AUTHORS_LINE3  "Goshante, G8PTN (Dave), R9UCL (Max Arnold),"
-#define AUTHORS_LINE4  "Marat Fayzullin"
-#define AUTHORS_LINE5  "NOVAATS by Pentapod - Arun (arunktym)"
+#define AUTHORS_LINE1  "NOVAATS by Pentapod Pvt Limited"
 
 #define VER_APP        245  // Upstream firmware version this build is based on
-#define VER_NOVAATS         1  // NOVAATS edition release number
+#define VER_NOVAATS      1  // NOVAATS edition release number
 
-// Optional first-boot defaults for a personal build. Create ats-mini/novaats_local.h
+// Optional first-boot defaults for a personal build. Create NOVAATS/novaats_local.h
 // (ignored by git) with lines such as:
 //   #define NOVAATS_DEFAULT_REGION "Australia"
 //   #define NOVAATS_DEFAULT_CITY   "Sydney"

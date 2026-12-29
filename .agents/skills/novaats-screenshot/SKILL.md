@@ -1,5 +1,5 @@
 ---
-name: ats-mini-screenshot
+name: novaats-screenshot
 description: Capture the ATS Mini display for UI inspection, theme work, or manual screenshots using shell commands.
 ---
 
@@ -17,7 +17,7 @@ Capture over USB (`C` returns a hex-encoded BMP), using the actual device path:
 
 ```sh
 set -o pipefail
-capture_dir=$(mktemp -d /tmp/ats-mini-capture.XXXXXX)
+capture_dir=$(mktemp -d /tmp/NOVAATS-capture.XXXXXX)
 printf '%s\n' "$capture_dir"
 printf C | socat -t 30 -T 10 - /dev/cu.usbmodem14401,echo=0,raw,ispeed=115200,ospeed=115200 |
   xxd -r -p > "$capture_dir/screenshot.bmp" &&
@@ -26,7 +26,7 @@ printf C | socat -t 30 -T 10 - /dev/cu.usbmodem14401,echo=0,raw,ispeed=115200,os
 ```
 
 For TCP, replace the USB address and its options with
-`TCP4:atsmini.local:60000,connect-timeout=5`.
+`TCP4:novaats.local:60000,connect-timeout=5`.
 The pipeline is normally silent; wait for completion before retrying.
 
 Check command results and inspect the PNG at native resolution. If capture is

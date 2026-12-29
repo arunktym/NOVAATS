@@ -3,7 +3,7 @@
 
 #include <Arduino.h>
 
-static const char pagePatchesTitle[] PROGMEM = "ATS-Mini SI4732 Patches (Experimental)";
+static const char pagePatchesTitle[] PROGMEM = "NOVAATS SI4732 Patches (Experimental)";
 
 static const char pagePatches[] PROGMEM = R"HTML(<H1>{{title}}</H1>
 {{{navigation}}}

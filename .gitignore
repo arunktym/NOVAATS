@@ -18,4 +18,4 @@ __pycache__/
 build/
 
 # Personal first-boot defaults
-ats-mini/novaats_local.h
+NOVAATS/novaats_local.h

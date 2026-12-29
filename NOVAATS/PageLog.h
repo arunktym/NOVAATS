@@ -3,7 +3,7 @@
 
 #include <Arduino.h>
 
-static const char pageLogTitle[] PROGMEM = "ATS-Mini DX Log";
+static const char pageLogTitle[] PROGMEM = "NOVAATS DX Log";
 
 static const char pageLog[] PROGMEM = R"HTML(<STYLE>
   TABLE.LOG { border-collapse: collapse; margin-bottom: 1em; }

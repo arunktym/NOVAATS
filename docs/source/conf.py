@@ -6,7 +6,7 @@
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-project = 'ATS Mini'
+project = 'NOVAATS'
 copyright = '2025, ATS Mini Community'
 author = 'ATS Mini Community'
 

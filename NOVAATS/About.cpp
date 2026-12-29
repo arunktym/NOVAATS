@@ -162,11 +162,8 @@ static void drawAboutAuthors(uint8_t arrow)
   drawAboutCommon(arrow);
   spr.drawString(FIRMWARE_URL, 2, 25 + 16, FONT_SMALL);
   spr.drawString(AUTHORS_LINE1, 2, 70, FONT_SMALL);
-  spr.drawString(AUTHORS_LINE2, 2, 70 + 16, FONT_SMALL);
-  spr.drawString(AUTHORS_LINE3, 2, 70 + 16 * 2, FONT_SMALL);
-  spr.drawString(AUTHORS_LINE4, 2, 70 + 16 * 3, FONT_SMALL);
-  spr.drawString(AUTHORS_LINE5, 2, 70 + 16 * 4, FONT_SMALL);
-  spr.drawString("Based on " UPSTREAM_URL, 2, 70 + 16 * 5, FONT_SMALL);
+  spr.drawString("Open-source licences: see LICENSE and", 2, 70 + 16 * 2, FONT_SMALL);
+  spr.drawString("THIRD_PARTY.md in the repository", 2, 70 + 16 * 3, FONT_SMALL);
   spr.pushSprite(0, 0);
 }
 

@@ -2,10 +2,9 @@
 
 # NOVAATS
 
-Custom firmware for the ATS Mini pocket receiver (ESP32-S3 + SI4732), built on the
-open-source [esp32-si4732/ats-mini](https://github.com/esp32-si4732/ats-mini) firmware.
+Custom firmware for the ATS Mini pocket receiver (ESP32-S3 + SI4732).
 
-NOVAATS keeps everything the original firmware does and adds a beginner-friendly
+NOVAATS has a beginner-friendly
 setup flow, country-aware defaults, ready-made station lists, and more themes. Pick your
 region once and the radio configures its FM and MW bands, de-emphasis, RDS style and
 clock for where you live. Choose **World** to keep the original wide-open behaviour.
@@ -102,7 +101,7 @@ FT8 frequencies.
 
 Loading a preset overwrites the first memory slots (as many as the list has stations) and
 leaves the remaining slots untouched. Station line-ups change over time; corrections and
-new cities are welcome as pull requests to `ats-mini/Presets.cpp`.
+new cities are welcome as pull requests to `NOVAATS/Presets.cpp`.
 
 ## Hardware
 
@@ -119,8 +118,8 @@ Download the release ZIP for your variant and flash it over USB with
 ```
 esptool --chip esp32s3 --port /dev/cu.usbmodemXXXX --before default-reset --after hard-reset \
   write-flash -z --flash-mode keep --flash-freq keep --flash-size keep \
-  0x0 ats-mini.ino.bootloader.bin 0x8000 ats-mini.ino.partitions.bin \
-  0xe000 boot_app0.bin 0x10000 ats-mini.ino.bin
+  0x0 NOVAATS.ino.bootloader.bin 0x8000 NOVAATS.ino.partitions.bin \
+  0xe000 boot_app0.bin 0x10000 NOVAATS.ino.bin
 ```
 
 The browser-based [esptool-js](https://espressif.github.io/esptool-js/) also works: add the
@@ -135,7 +134,7 @@ Settings → Update FW.
 ## Personal builds
 
 A build can carry your own first-boot defaults so a freshly flashed radio skips the region
-setup and comes up ready for your location. Create `ats-mini/novaats_local.h` (it is ignored by
+setup and comes up ready for your location. Create `NOVAATS/novaats_local.h` (it is ignored by
 git) with, for example:
 
 ```c
@@ -153,16 +152,16 @@ then build as usual. `NOVAATS_DEFAULT_CITY` fills the memory slots from that lis
 2. From the repository root run:
 
 ```
-arduino-cli compile --profile esp32s3-ospi -e ats-mini
+arduino-cli compile --profile esp32s3-ospi -e NOVAATS
 ```
 
 Use `--profile esp32s3-qspi` for quad-PSRAM boards. The binaries land in
-`ats-mini/build/esp32.esp32.esp32s3/`. On Apple Silicon Macs the Arduino `ctags` helper
+`NOVAATS/build/esp32.esp32.esp32s3/`. On Apple Silicon Macs the Arduino `ctags` helper
 is an Intel binary, so Rosetta must be installed first.
 
 ## Project layout
 
-NOVAATS-specific sources in `ats-mini/`:
+NOVAATS-specific sources in `NOVAATS/`:
 
 * `Region.h/.cpp` – region profiles and the daylight-saving rule identifiers
 * `Presets.h/.cpp` – city station lists
@@ -177,12 +176,10 @@ NOVAATS-specific sources in `ats-mini/`:
 * `Utils.cpp` – daylight-saving calculations (`dstActive`)
 * `Themes.cpp` – the ten additional colour themes
 
-## Credits and licence
+## Licence
 
-NOVAATS is a fork of the esp32-si4732 ATS Mini firmware by Max Arnold (R9UCL),
-Marat Fayzullin, Goshante, G8PTN (Dave), Sunnygold, Ralph Xavier, Volos Projects and
-PU2CLR (Ricardo Caratti). NOVAATS is a Pentapod open-source project, maintained by Arun (arunktym).
+NOVAATS is an open-source project by Pentapod Pvt Limited.
 
-Released under the MIT licence, see [LICENSE](LICENSE). Third-party libraries and data sources,
+Released under the MIT licence, see [LICENSE](LICENSE). Third-party code, libraries and data sources,
 including the Open-Meteo weather data (CC BY 4.0) and the Natural Earth map data, are listed
 in [THIRD_PARTY.md](THIRD_PARTY.md).

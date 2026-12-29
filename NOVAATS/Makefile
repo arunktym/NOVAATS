@@ -2,7 +2,7 @@ ARDUINO_CLI := arduino-cli
 
 PROFILE	= esp32s3-ospi
 FQBN	= esp32.esp32.esp32s3
-INO	= ats-mini.ino
+INO	= NOVAATS.ino
 ELF	= ./build/$(FQBN)/$(INO).elf
 PORT	?= /dev/cu.usbmodem1101
 

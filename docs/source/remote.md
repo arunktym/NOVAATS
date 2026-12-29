@@ -20,10 +20,10 @@ Use [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html) or P
 
 Enable `Settings -> TCP Port -> Ad hoc` and select `AP Only`, `AP+Connect`, or `Connect` under `Settings -> Wi-Fi`. TCP Port defaults to `Off`, and its setting is saved across restarts. Enabling TCP does not enable Wi-Fi automatically; `Off` and `Sync Only` Wi-Fi modes do not provide a persistent connection.
 
-Connect to `atsmini.local` (or the receiver's IP address) on TCP port **60000**. On Linux or macOS, use [socat](https://www.dest-unreach.org/socat/):
+Connect to `novaats.local` (or the receiver's IP address) on TCP port **60000**. On Linux or macOS, use [socat](https://www.dest-unreach.org/socat/):
 
 ```shell
-socat -,rawer,escape=0x1d TCP4:atsmini.local:60000
+socat -,rawer,escape=0x1d TCP4:novaats.local:60000
 ```
 
 Keystrokes are sent immediately, without pressing Enter. Press **Ctrl+]** to exit.
@@ -62,7 +62,7 @@ Example output:
 ```text
 Started general BLE scan
 
-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX (rssi=-69): ATS-Mini
+XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX (rssi=-69): NOVAATS
 
 Finished general BLE scan
 ```
@@ -187,14 +187,14 @@ The `c` command sends a BMP file directly, using about half as much data:
 echo -n c | socat -T5 stdio /dev/cu.usbmodem14401,echo=0,raw > /tmp/screenshot.bmp
 ```
 
-Over **TCP**, enable the TCP Ad hoc transport as described above, then use either command (replace `atsmini.local` with the receiver's IP address if needed):
+Over **TCP**, enable the TCP Ad hoc transport as described above, then use either command (replace `novaats.local` with the receiver's IP address if needed):
 
 ```shell
 # Hex screenshot
-echo -n C | socat -t 120 -T5 stdio TCP4:atsmini.local:60000,connect-timeout=5 | xxd -r -p > /tmp/screenshot.bmp
+echo -n C | socat -t 120 -T5 stdio TCP4:novaats.local:60000,connect-timeout=5 | xxd -r -p > /tmp/screenshot.bmp
 
 # Binary screenshot
-echo -n c | socat -t 120 -T5 stdio TCP4:atsmini.local:60000,connect-timeout=5 > /tmp/screenshot.bmp
+echo -n c | socat -t 120 -T5 stdio TCP4:novaats.local:60000,connect-timeout=5 > /tmp/screenshot.bmp
 ```
 
 The `-t 120` option allows up to two minutes to receive the screenshot after the command input ends; `-T5` exits sooner after five seconds without data.

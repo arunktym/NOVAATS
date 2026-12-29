@@ -3,7 +3,7 @@
 
 #include <Arduino.h>
 
-static const char pageMemoryTitle[] PROGMEM = "ATS-Mini Memory";
+static const char pageMemoryTitle[] PROGMEM = "NOVAATS Memory";
 
 static const char pageMemory[] PROGMEM = R"HTML(<STYLE>
   TABLE.MEMORY { border-collapse: collapse; margin-bottom: 1em; }

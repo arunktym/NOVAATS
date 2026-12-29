@@ -127,7 +127,7 @@ const char *getVersion(bool shorter)
     shorter ? "" : " ",
     VER_APP / 100,
     VER_APP % 100,
-    VER_ORIO,
+    VER_NOVAATS,
     __DATE__
   );
 
@@ -139,7 +139,7 @@ const char *getVersion(bool shorter)
 //
 String getUserAgent()
 {
-  return("ATS-Mini/" + String(getVersion(true)));
+  return("NOVAATS/" + String(getVersion(true)));
 }
 
 //

@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - 'ats-mini/**'
+      - 'NOVAATS/**'
       - 'changelog/**'
       - 'CHANGELOG.md'
       - '.github/workflows/build.yml'
@@ -16,7 +16,7 @@ on:
     # branches:
     #   - main
     paths:
-      - 'ats-mini/**'
+      - 'NOVAATS/**'
       - 'changelog/**'
       - 'CHANGELOG.md'
       - '.github/workflows/build.yml'
@@ -40,7 +40,7 @@ jobs:
         with:
           ref: "${{ github.event.inputs.revision || github.ref }}"
       - name: Run unit tests
-        run: make -C ats-mini test
+        run: make -C NOVAATS test
 
   build:
     needs: tests
@@ -100,7 +100,7 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           sketch-paths: |
-            - ats-mini
+            - NOVAATS
           fqbn: ${{ matrix.board.fqbn }}
           cli-compile-flags: ${{ matrix.board.cli-compile-flags }}
           # Disabled to prevent building artifact for a previous commit
@@ -128,15 +128,15 @@ jobs:
 
       - name: Check OTA firmware metadata
         run: >-
-          python -c 'with open("ats-mini/build/esp32.esp32.esp32s3/ats-mini.ino.bin","rb") as f: f.seek(288); assert f.read(4) == b"ATSM", "Missing OTA metadata at offset 288"'
+          python -c 'with open("NOVAATS/build/esp32.esp32.esp32s3/NOVAATS.ino.bin","rb") as f: f.seek(288); assert f.read(4) == b"ATSM", "Missing OTA metadata at offset 288"'
 
       - name: Prepare compiled artifact
         run: |
-          mkdir -p artifact/ats-mini-${{ steps.slug.outputs.slug }}-${{ matrix.board.artifact-suffix }}
-          cp ats-mini/build/esp32.esp32.esp32s3/ats-mini.ino.bin artifact/ats-mini-${{ steps.slug.outputs.slug }}-${{ matrix.board.artifact-suffix }}-ota.bin
-          cp ats-mini/build/esp32.esp32.esp32s3/boot_app0.bin artifact/ats-mini-${{ steps.slug.outputs.slug }}-${{ matrix.board.artifact-suffix }}/
-          mv ats-mini/build/esp32.esp32.esp32s3/*.ino.bin ats-mini/build/esp32.esp32.esp32s3/*.ino.*.bin artifact/ats-mini-${{ steps.slug.outputs.slug }}-${{ matrix.board.artifact-suffix }}/
-          cp CHANGELOG.md artifact/ats-mini-${{ steps.slug.outputs.slug }}-${{ matrix.board.artifact-suffix }}/
+          mkdir -p artifact/NOVAATS-${{ steps.slug.outputs.slug }}-${{ matrix.board.artifact-suffix }}
+          cp NOVAATS/build/esp32.esp32.esp32s3/NOVAATS.ino.bin artifact/NOVAATS-${{ steps.slug.outputs.slug }}-${{ matrix.board.artifact-suffix }}-ota.bin
+          cp NOVAATS/build/esp32.esp32.esp32s3/boot_app0.bin artifact/NOVAATS-${{ steps.slug.outputs.slug }}-${{ matrix.board.artifact-suffix }}/
+          mv NOVAATS/build/esp32.esp32.esp32s3/*.ino.bin NOVAATS/build/esp32.esp32.esp32s3/*.ino.*.bin artifact/NOVAATS-${{ steps.slug.outputs.slug }}-${{ matrix.board.artifact-suffix }}/
+          cp CHANGELOG.md artifact/NOVAATS-${{ steps.slug.outputs.slug }}-${{ matrix.board.artifact-suffix }}/
 
       - name: Upload compiled artifact
         uses: actions/upload-artifact@v7
@@ -151,7 +151,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           if-no-files-found: error
-          path: artifact/ats-mini-${{ steps.slug.outputs.slug }}-${{ matrix.board.artifact-suffix }}-ota.bin
+          path: artifact/NOVAATS-${{ steps.slug.outputs.slug }}-${{ matrix.board.artifact-suffix }}-ota.bin
           archive: false
 
   release:
@@ -166,7 +166,7 @@ jobs:
       - name: Download the build artifacts
         uses: actions/download-artifact@v8
         with:
-          pattern: 'ats-mini-*'
+          pattern: 'NOVAATS-*'
           merge-multiple: true
           path: artifact
       - name: Archive the build artifacts
@@ -176,7 +176,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           SLUG: ${{ needs.build.outputs.slug }}
         run: >-
-          python -c 'import os,re; t=open(f"""artifact/ats-mini-{os.environ["SLUG"]}-ospi/CHANGELOG.md""").read(); r=re.search(f"""(^## {os.environ["SLUG"][1:].replace(".", "\\.")} .*?)(?=^## \\d|\\Z)""", t, re.MULTILINE | re.DOTALL); print(r.group(0) if r else "")' |
+          python -c 'import os,re; t=open(f"""artifact/NOVAATS-{os.environ["SLUG"]}-ospi/CHANGELOG.md""").read(); r=re.search(f"""(^## {os.environ["SLUG"][1:].replace(".", "\\.")} .*?)(?=^## \\d|\\Z)""", t, re.MULTILINE | re.DOTALL); print(r.group(0) if r else "")' |
           gh release create "$SLUG" --repo '${{ github.repository }}' --notes-file -
       - name: Upload release artifacts
         env:

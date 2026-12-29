@@ -41,7 +41,7 @@ wheels = [
 ]
 
 [[package]]
-name = "ats-mini"
+name = "novaats"
 version = "0.0"
 source = { virtual = "." }
 dependencies = [
