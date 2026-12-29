@@ -4,6 +4,22 @@ The user manual and the flashing instructions are in the [NOVAATS repository](ht
 
 <!-- towncrier release notes start -->
 
+## 2.51.3 (2026-12-29)
+
+
+### Fixed
+
+- On Air and Discover list every station that shares a frequency, not only the first.
+- The Europe region starts medium wave on 999 kHz, a real channel, instead of 1000 kHz.
+- The HF Cond. screen no longer cuts off the rating words or overlaps the date with the hints.
+- The weather line on the clock screen shows temperatures as "6 C" instead of an empty box where the degree sign was.
+- The web installer writes the firmware parts separately, so settings and stations are kept unless Erase is chosen.
+
+
+### Improved Documentation
+
+- The instructions for updating over USB now include the boot selector file, which is needed after an update over Wi-Fi.
+
 ## 2.51.2 (2026-12-29)
 
 
