@@ -134,7 +134,7 @@ The ad hoc protocol is the main remote-control protocol. It can be used over:
 | <kbd>#</kbd> | Set Memory Slot     | Example `#01,FM,107900000,FM,Radio One` (slot, band, frequency, mode, optional name). Set freq to 0 to clear a slot. |
 | <kbd>F</kbd> | Set Frequency       | Example `F107900000`. Frequency is in Hz and must stay within the current band. In SSB modes, the exact requested frequency is used and the BFO is derived automatically from the fixed tuning grid. |
 | <kbd>T</kbd> | Theme Editor        | Toggle the [theme editor](development.md#theme-editor) on and off                                |
-| <kbd>@</kbd> | Get Theme           | Print the current color theme                                                                    |
+| <kbd>@</kbd> | Get Theme           | Print the current color theme. Works while the theme editor is on (<kbd>T</kbd>) |
 | <kbd>^</kbd> | Set Theme           | Set the current color theme as a list of HEX numbers (effective until a power cycle)             |
 
 Memory names can contain up to 9 printable ASCII characters. Omit the name field to keep the existing name, or append a comma with no name to clear it (for example, `#01,FM,107900000,FM,`). The `$` command includes non-empty names in its output.
