@@ -547,6 +547,8 @@ static void doAlarm(int16_t enc)
     default: alarmSlot = wrap_range(alarmSlot, enc, 0, getTotalMemories()); break;
   }
   alarmMinutes = h * 60 + mi;
+  // Keep the change even if the menu closes by itself
+  if(enc) prefsRequestSave(SAVE_SETTINGS);
 }
 
 static void clickAlarm(bool shortPress)
@@ -3459,7 +3461,11 @@ bool drawMenuValueHint(int x, int y)
       case MENU_PRESETS:    sprintf(text, "%d city lists", presetVisibleCount()); break;
       case MENU_MENUSTYLE:  v = simpleMenu? "Simple" : "Full"; break;
       case MENU_SEEKSENS:   v = seekSensDesc[seekSensIdx]; break;
-      case MENU_ALARM:      if(alarmOn) sprintf(text, "%02u:%02u%s%u", alarmMinutes / 60, alarmMinutes % 60, alarmSlot? "  Mem " : "", alarmSlot); else v = "Off"; break;
+      case MENU_ALARM:
+        if(!alarmOn) v = "Off";
+        else if(alarmSlot) snprintf(text, sizeof(text), "%02u:%02u  Mem %u", alarmMinutes / 60, alarmMinutes % 60, alarmSlot);
+        else snprintf(text, sizeof(text), "%02u:%02u", alarmMinutes / 60, alarmMinutes % 60);
+        break;
       case MENU_NIGHTTHEME:
       {
         int rise, set;
