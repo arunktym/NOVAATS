@@ -1,1 +1,0 @@
-Added a Region setting (also asked on the first boot) that configures the FM and MW bands, FM de-emphasis, MW spacing, RDS style and default time zone for a country, with a World option that keeps the original defaults.

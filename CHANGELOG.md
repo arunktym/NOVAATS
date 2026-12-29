@@ -1,8 +1,66 @@
 # Changelog
 
-The user manual is available at <https://esp32-si4732.github.io/ats-mini/manual.html>. The firmware flashing instructions are available at <https://esp32-si4732.github.io/ats-mini/flash.html>
+The user manual and the flashing instructions are in the [NOVAATS repository](https://github.com/arunktym/NOVAATS): see `docs/source/manual.md` and `docs/source/flash.md`. Versions up to 2.51 are the releases of the firmware base; NOVAATS releases add a third number.
 
 <!-- towncrier release notes start -->
+
+## 2.51.1 (2026-12-29)
+
+
+### Added
+
+- Added International Beacon Project frequency names showing the beacon transmitting now. 
+- Added Menu → Auto Store, which seeks through the current FM or AM band once and stores every station found into free memory slots. 
+- Added Menu → Discover, which plays each station on air on the current shortwave band for ten seconds. 
+- Added Menu → ETM easy tuning mode. 
+- Added Menu → Favorites. 
+- Added Menu → Grey Line, a world map with the day and night boundary. 
+- Added Menu → HF Cond., which rates the shortwave bands from NOAA space weather data. 
+- Added Menu → Log It and a web Log page with CSV download. 
+- Added Menu → Monitor, a band waterfall display. 
+- Added Menu → On Air listing EiBi stations broadcasting now on the current band. 
+- Added Menu → Sound with Normal, Music, Voice, DX and Night profiles. 
+- Added Newcastle, Wollongong and NSW Utility preset lists (the latter with SSB entries), and build-time first-boot defaults for personal builds. 
+- Added RDS alternative frequency following (Settings → RDS AF). 
+- Added Seek Sensitivity, Memory Banks, Tune Accel, Invert and Battery percent settings. 
+- Added Settings → Menu Style (Simple hides expert items), a Quick Tour, live values for the highlighted menu item and a menu scroll indicator. 
+- Added Settings → Stations with ready-made AM/FM station lists for major cities that load into the memory slots. 
+- Added Settings → Weather, which shows the weather on the clock screen. 
+- Added a Maidenhead locator (web Config) with sunrise/sunset on the clock screen and an automatic Night Theme. 
+- Added a Region setting (also asked on the first boot) that configures the FM and MW bands, FM de-emphasis, MW spacing, RDS style and default time zone for a country, with a World option that keeps the original defaults. 
+- Added a built-in NOVAATS splash screen and About → System IO11 audio tap detection. 
+- Added a listening history that shows when a stored station is best heard. 
+- Added a low battery warning and an optional protective shutdown (Settings → Low Batt Off). 
+- Added a web Remote page with live status. 
+- Added frequency names for the Australian Bureau of Meteorology HF voice and weather fax outlets and the WWV/WWVH time signals. 
+- Added station alarms: follow On Air entries (Settings → Following, Follow Mode). 
+- Added ten colour themes: Amber, Matrix, Nord, Solarized, Paper, Outback, Reef, Contrast, Midnight and Sunset. 
+- Added the Clock sleep mode, a Clock setting (Local/UTC/both), an Alarm, and zone names that follow daylight saving. 
+- Added the Region selector to the web Config page. 
+- Added time zones with automatic daylight saving transitions (Australian, New Zealand, European and North American rules). 
+- Memory banks can be named on the web Config page; the alarm can tune a chosen memory; Night Brt sets the night theme brightness. 
+- The first start now asks whether to use simple or full menus. 
+
+
+### Changed
+
+- Zoom Menu is now on by default; Simple menu style also trims the Band list; About shows a QR code to the web interface when connected. 
+
+
+### Fixed
+
+- Auto Store, and an ETM scan that is canceled or finds nothing, return to the frequency tuned before the scan. 
+- CET/CEST and EET/EEST now switch to and from daylight saving at 01:00 UTC instead of two or four hours early. 
+- Canceling Auto Store or ETM ends the whole scan and no longer stores the frequency where it stopped. 
+- HF Cond. works again with the current NOAA space weather data format. 
+- Keep the Bluetooth HID mode selected when upgrading from versions before 2.47. 
+- Loading a station list no longer skips AM stations when a band is switched to SSB at the time. 
+- Long menu labels keep their normal spelling when capitals would not fit the menu. 
+- Removing a followed station no longer mixes up the on-air alerts of the others. 
+- Seek Sens. Normal now uses the receiver chip's standard thresholds, so Seek, Auto Store and ETM stop on noise far less often; the band edge is no longer stored as a station. 
+- Sunrise and sunset can no longer be shown as 24:00. 
+- The alarm time under the menu no longer ends in a stray 0, and alarm changes are kept when the menu closes by itself. 
+- Tuning no longer slows down after using Monitor. 
 
 ## 2.51 (2026-12-19)
 

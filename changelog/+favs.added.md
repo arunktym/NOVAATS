@@ -1,1 +1,0 @@
-Added Menu → Favorites.
