@@ -42,7 +42,7 @@ document.getElementById('go').onclick = () => {
   const t = document.getElementById('direct').value.trim().toLowerCase();
   const n = parseFloat(t);
   if(isNaN(n)) return;
-  let hz = t.includes('mhz') ? n * 1e6 : t.includes('khz') ? n * 1e3 : (n < 1000 ? n * 1e6 : n * 1e3);
+  let hz = t.includes('mhz') ? n * 1e6 : t.includes('khz') ? n * 1e3 : (n <= 108 ? n * 1e6 : n * 1e3);
   send('f=' + Math.round(hz));
 };
 async function poll() {

@@ -1104,6 +1104,8 @@ static String webJsonEscape(const char *text)
   {
     if(*text == '"' || *text == '\\') { out += '\\'; out += *text; }
     else if((uint8_t)*text < ' ') continue;
+    // Station names can hold bytes that are not valid UTF-8, which would make the reply unreadable
+    else if((uint8_t)*text > 0x7e) out += '?';
     else out += *text;
   }
   return out;
