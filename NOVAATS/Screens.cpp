@@ -110,9 +110,9 @@ void drawClockScreen(bool force)
   spr.setTextColor(TH.text_muted);
   spr.drawString(text, DISPLAY_WIDTH / 2, 136, FONT_SMALL);
 
-  // Weather replaces the station line when available; the station moves up a little
+  // Weather and the tuned station share the last line, taking turns each minute
   char wx[48];
-  if(weatherLine(wx, sizeof(wx)))
+  if(!(minute & 1) && weatherLine(wx, sizeof(wx)))
   {
     spr.setTextColor(TH.text);
     spr.drawString(wx, DISPLAY_WIDTH / 2, 156, FONT_SMALL);

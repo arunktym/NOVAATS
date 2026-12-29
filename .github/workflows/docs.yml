@@ -19,12 +19,18 @@ on:
       - 'CHANGELOG.md'
       - 'CONTRIBUTING.md'
       - '.github/workflows/docs.yml'
+      - 'tools/build_installer.sh'
+  # A finished firmware build may have published a release: refresh the web installer
+  workflow_run:
+    workflows: ["Build Firmware"]
+    types: [completed]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-24.04
-    permissions: {}
+    permissions:
+      contents: read
     strategy:
       fail-fast: true
 
@@ -54,6 +60,17 @@ jobs:
         run: |
           uv run sphinx-build --fail-on-warning --nitpicky docs/source docs/build
 
+      - name: Add the web installer for the latest release
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAG="$(gh release view --repo "$REPO" --json tagName --jq .tagName)"
+          mkdir -p release
+          gh release download "$TAG" --repo "$REPO" --pattern '*.zip' --dir release
+          tools/build_installer.sh docs/build/install release "${TAG#v}"
+
       - name: Upload the docs artifact
         id: artifact
         uses: actions/upload-pages-artifact@v5
@@ -61,7 +78,7 @@ jobs:
           path: docs/build
 
   deploy:
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

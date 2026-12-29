@@ -369,13 +369,14 @@ bool battPercent = false;     // Show battery charge as a percentage
 static bool menuItemVisible(int idx)
 {
   if(!simpleMenu) return(true);
+  // Simple shows only what a first-time listener needs
   switch(idx)
   {
-    case MENU_VFO: case MENU_SQUELCH: case MENU_BW: case MENU_AGC_ATT:
-    case MENU_AVC: case MENU_SOFTMUTE:
-      return(false);
+    case MENU_BAND: case MENU_VOLUME: case MENU_SEEK: case MENU_AUTOSTORE:
+    case MENU_MEMORY: case MENU_FAVS: case MENU_SOUND: case MENU_SETTINGS:
+      return(true);
   }
-  return(true);
+  return(false);
 }
 
 static bool settingsItemVisible(int idx)
@@ -383,13 +384,13 @@ static bool settingsItemVisible(int idx)
   if(!simpleMenu) return(true);
   switch(idx)
   {
-    case MENU_CALIBRATION: case MENU_DSP_PATCHES: case MENU_USBMODE: case MENU_TCPMODE:
-    case MENU_SCROLL: case MENU_FM_STEREO: case MENU_ENC_ACCEL: case MENU_INVERT:
-    case MENU_NIGHTBRT: case MENU_LOWBATT: case MENU_RDSAF: case MENU_FOLLOWMODE:
-    case MENU_ANTCAP: case MENU_AMP_CLASS:
-      return(false);
+    case MENU_REGION: case MENU_PRESETS: case MENU_MENUSTYLE: case MENU_BRIGHTNESS:
+    case MENU_DATETIME: case MENU_UTCOFFSET: case MENU_ALARM: case MENU_SLEEP:
+    case MENU_THEME: case MENU_WIFIMODE: case MENU_UPDATEFW: case MENU_TOUR:
+    case MENU_ABOUT:
+      return(true);
   }
-  return(true);
+  return(false);
 }
 
 //
@@ -457,12 +458,20 @@ uint8_t seekSensIdx = 1;
 const char *const seekSensDesc[] = { "Low", "Normal", "High" };
 int getTotalSeekSens() { return(ITEM_COUNT(seekSensDesc)); }
 
+// {FM RSSI, FM SNR, AM RSSI, AM SNR}: Low stops only on strong stations, Normal uses the
+// SI4732 default thresholds, High stops on weak stations too
+static const uint8_t seekThresholdTable[3][4] = { { 25, 5, 30, 7 }, { 20, 3, 25, 5 }, { 8, 2, 12, 3 } };
+
+void getSeekThresholds(uint8_t *rssiMin, uint8_t *snrMin)
+{
+  const uint8_t *t = seekThresholdTable[seekSensIdx > 2? 1 : seekSensIdx];
+  *rssiMin = t[currentMode == FM? 0 : 2];
+  *snrMin = t[currentMode == FM? 1 : 3];
+}
+
 void applySeekThresholds()
 {
-  // {FM RSSI, FM SNR, AM RSSI, AM SNR}: Low stops only on strong stations, Normal uses the
-  // SI4732 default thresholds, High stops on weak stations too
-  static const uint8_t thresholds[3][4] = { { 25, 5, 30, 7 }, { 20, 3, 25, 5 }, { 8, 2, 12, 3 } };
-  const uint8_t *t = thresholds[seekSensIdx > 2? 1 : seekSensIdx];
+  const uint8_t *t = seekThresholdTable[seekSensIdx > 2? 1 : seekSensIdx];
   if(currentMode == FM)
   {
     rx.setSeekFmRssiThreshold(t[0]);
@@ -518,7 +527,7 @@ static void clickEtmScan()
   int n = etmScan();
   if(n)
   {
-    sprintf(text, "%d stations, rotate to step", n);
+    snprintf(text, sizeof(text), "%d stations, rotate to step", n);
     statusShow("ETM", text, 3000);
     currentCmd = CMD_ETM;
   }
@@ -531,6 +540,11 @@ static void clickEtmScan()
 uint16_t alarmMinutes = 7 * 60;
 bool alarmOn = false;
 uint8_t alarmSlot = 0;
+uint8_t alarmDays = 0;         // 0 = every day, 1 = Monday to Friday, 2 = Saturday and Sunday
+uint8_t alarmBank = 0;         // Memory bank the alarm slot belongs to
+static const char *const alarmStateDesc[] = { "Off", "Daily", "Mon-Fri", "Sat-Sun" };
+static uint32_t alarmRangAt = 0;     // millis() when the alarm last sounded, 0 = not sounding
+static int alarmSnoozeMinute = -1;   // Local minute of the day to sound again, -1 = none
 uint16_t nightBrt = 40;
 uint16_t dayBrt = 0;
 static uint8_t alarmField = 0;       // 0 = hour, 1 = minute, 2 = on/off, 3 = memory
@@ -543,8 +557,19 @@ static void doAlarm(int16_t enc)
   {
     case 0: h = wrap_range(h, enc, 0, 23); break;
     case 1: mi = wrap_range(mi, enc, 0, 59); break;
-    case 2: if(enc) alarmOn = !alarmOn; break;
-    default: alarmSlot = wrap_range(alarmSlot, enc, 0, getTotalMemories()); break;
+    case 2:
+    {
+      // One field for off, every day, weekdays or weekends
+      int state = alarmOn? 1 + alarmDays : 0;
+      state = wrap_range(state, enc, 0, 3);
+      alarmOn = state > 0;
+      if(state) alarmDays = state - 1;
+      break;
+    }
+    default:
+      alarmSlot = wrap_range(alarmSlot, enc, 0, getTotalMemories());
+      alarmBank = bankIdx;
+      break;
   }
   alarmMinutes = h * 60 + mi;
   // Keep the change even if the menu closes by itself
@@ -562,22 +587,52 @@ static void clickAlarm(bool shortPress)
 // Called once a minute from the main loop
 void alarmTick()
 {
-  if(!alarmOn || !clockAvailable()) return;
+  if(!clockAvailable()) return;
   time_t now = time(NULL) + getCurrentUTCOffset() * 15 * 60;
   int minute = (now % 86400) / 60;
   if(minute == alarmLastMinute) return;
   alarmLastMinute = minute;
-  if(minute != alarmMinutes) return;
+
+  // A snoozed alarm sounds again whatever the day
+  bool snoozed = alarmSnoozeMinute >= 0 && minute == alarmSnoozeMinute;
+  if(snoozed) alarmSnoozeMinute = -1;
+  else
+  {
+    if(!alarmOn || minute != alarmMinutes) return;
+    uint8_t weekday = 0;   // 1 = Monday ... 7 = Sunday
+    if(alarmDays && clockGetDate(nullptr, nullptr, nullptr, &weekday))
+    {
+      bool weekend = weekday >= 6;
+      if((alarmDays == 2) != weekend) return;
+    }
+  }
 
   if(sleepOn()) sleepOn(false);
-  if(alarmSlot)
+  if(alarmSlot && !snoozed)
   {
+    // The slot belongs to the bank that was active when it was chosen
+    if(alarmBank < BANK_COUNT && alarmBank != bankIdx) bankSwitch(alarmBank);
     Memory mem = getMemory(alarmSlot - 1);
     if(mem.freq) tuneToMemory(&mem);
   }
   if(muteOn(MUTE_MAIN)) muteOn(MUTE_MAIN, false);
   if(volume < 25) { volume = 25; rx.setVolume(volume); }
-  statusShow("Alarm", "Good morning!", 60000);
+  alarmRangAt = millis() | 1;
+  statusShow("Alarm", "Click to snooze 9 minutes", 60000);
+}
+
+// A click while the alarm sounds mutes it for nine minutes. True if the click was used.
+bool alarmSnooze()
+{
+  if(!alarmRangAt) return(false);
+  bool sounding = millis() - alarmRangAt < 60000;
+  alarmRangAt = 0;
+  if(!sounding) return(false);
+  time_t now = time(NULL) + getCurrentUTCOffset() * 15 * 60;
+  alarmSnoozeMinute = ((now % 86400) / 60 + 9) % 1440;
+  muteOn(MUTE_MAIN, true);
+  statusShow("Snooze", "Back in 9 minutes", 4000);
+  return(true);
 }
 
 static void doNightBrt(int16_t enc)
@@ -691,12 +746,14 @@ static bool bandVisible(int idx)
 }
 
 // Favourites: one bit per memory slot
-uint8_t favMask[13] = {};
-bool favIsSet(int slot) { return(slot >= 0 && slot < 99 && (favMask[slot >> 3] & (1 << (slot & 7)))); }
+// One bit per memory slot, kept separately for each memory bank
+uint8_t favMask[BANK_COUNT][13] = {};
+static uint8_t *favBits() { return(favMask[bankIdx < BANK_COUNT? bankIdx : 0]); }
+bool favIsSet(int slot) { return(slot >= 0 && slot < 99 && (favBits()[slot >> 3] & (1 << (slot & 7)))); }
 void favSet(int slot, bool on)
 {
   if(slot < 0 || slot >= 99) return;
-  if(on) favMask[slot >> 3] |= 1 << (slot & 7); else favMask[slot >> 3] &= ~(1 << (slot & 7));
+  if(on) favBits()[slot >> 3] |= 1 << (slot & 7); else favBits()[slot >> 3] &= ~(1 << (slot & 7));
 }
 
 static int favCount()
@@ -1422,7 +1479,8 @@ static void clickRegion(bool shortPress)
 }
 
 // During the first-boot setup the list starts with a "Skip" entry
-static int presetMenuCount() { return(presetVisibleCount() + (regionSetupPending? 1 : 0)); }
+// The list starts with "Skip" during the first-start setup; afterwards it ends with "Update lists"
+static int presetMenuCount() { return(presetVisibleCount() + 1); }
 
 static const char *presetMenuName(int n)
 {
@@ -1431,7 +1489,8 @@ static const char *presetMenuName(int n)
     if(!n) return("Skip");
     n--;
   }
-  return(presetCities[presetVisibleIndex(n)].name);
+  else if(n == presetVisibleCount()) return("Update lists");
+  return(presetCityName(presetVisibleIndex(n)));
 }
 
 static void doPresets(int16_t enc)
@@ -1453,12 +1512,27 @@ static void clickPresets(bool shortPress)
     return;
   }
 
+  // The last entry downloads the current station lists
+  if(!setup && n == presetVisibleCount())
+  {
+    drawMessage("Loading lists...");
+    int cities = presetsDownload();
+    if(cities < 0) statusShow("Station lists", getWiFiStatus() < 2? "Connect Wi-Fi first" : "Download failed", 4000);
+    else
+    {
+      sprintf(text, "%d city lists loaded", cities);
+      statusShow("Station lists", text, 4000);
+    }
+    presetMenuIdx = 0;
+    return;
+  }
+
   if(presetVisibleCount())
   {
     int city = presetVisibleIndex(n);
     int count = presetLoad(city);
     sprintf(text, "%d stations saved", count);
-    statusShow(presetCities[city].name, text, 3000);
+    statusShow(presetCityName(city), text, 3000);
   }
 
   if(setup) startTour();
@@ -3134,7 +3208,7 @@ static void drawEtm(int x, int y)
 {
   char text[16];
   drawCommon(menu[MENU_ETM], x, y);
-  sprintf(text, "%d/%d", etmCount()? etmIndex() + 1 : 0, etmCount());
+  snprintf(text, sizeof(text), "%d/%d", etmCount()? etmIndex() + 1 : 0, etmCount());
   drawZoomedMenu(text);
   spr.setTextDatum(MC_DATUM);
   spr.setTextColor(TH.menu_param);
@@ -3169,8 +3243,8 @@ static void drawFavs(int x, int y)
     {
       const Memory mem = getMemory(favSlot(n - (add? 1 : 0)));
       if(mem.name[0]) text = mem.name;
-      else if(mem.mode == FM) sprintf(buf, "%3.2f %s", mem.freq / 1000000.0, bandModeDesc[mem.mode]);
-      else sprintf(buf, "%5lu %s", mem.freq / 1000, bandModeDesc[mem.mode]);
+      else if(mem.mode == FM) snprintf(buf, sizeof(buf), "%3.2f %s", mem.freq / 1000000.0, bandModeDesc[mem.mode]);
+      else snprintf(buf, sizeof(buf), "%5lu %s", mem.freq / 1000, bandModeDesc[mem.mode]);
     }
     drawMenuRow(text, x, y, i);
   }
@@ -3180,7 +3254,7 @@ static void drawDiscover(int x, int y)
 {
   char text[16];
   drawCommon(menu[MENU_DISCOVER], x, y);
-  sprintf(text, "%d/%d", onAirCount()? discoverIndex() + 1 : 0, onAirCount());
+  snprintf(text, sizeof(text), "%d/%d", onAirCount()? discoverIndex() + 1 : 0, onAirCount());
   drawZoomedMenu(text);
   spr.setTextDatum(MC_DATUM);
   spr.setTextColor(TH.menu_param);
@@ -3241,7 +3315,8 @@ static void drawAlarm(int x, int y)
   spr.setTextDatum(MC_DATUM);
   spr.setTextColor(TH.menu_item);
   spr.drawString(text, center, 50 + y, FONT_LARGE);
-  spr.drawString(alarmOn? "On" : "Off", center, 74 + y, FONT_LARGE);
+  const char *state = alarmStateDesc[alarmOn? 1 + (alarmDays > 2? 0 : alarmDays) : 0];
+  spr.drawString(state, center, 74 + y, FONT_LARGE);
   char slot[16];
   if(alarmSlot) snprintf(slot, sizeof(slot), "Mem %u", alarmSlot); else strcpy(slot, "Mem: current");
   spr.drawString(slot, center, 96 + y, FONT_SMALL);
@@ -3254,7 +3329,10 @@ static void drawAlarm(int x, int y)
     spr.drawRoundRect(left - 2, 50 + y - 14, w + 4, 28, 3, TH.menu_hl_bg);
   }
   else if(alarmField == 2)
-    spr.drawRoundRect(center - 22, 74 + y - 14, 44, 28, 3, TH.menu_hl_bg);
+  {
+    int w = spr.textWidth(state, FONT_LARGE) + 6;
+    spr.drawRoundRect(center - w / 2, 74 + y - 14, w, 28, 3, TH.menu_hl_bg);
+  }
   else
     spr.drawRoundRect(center - 36, 96 + y - 9, 72, 18, 3, TH.menu_hl_bg);
 }
@@ -3426,7 +3504,7 @@ bool drawMenuValueHint(int x, int y)
       case MENU_MONITOR:  v = "Waterfall of the whole band"; break;
       case MENU_ONAIR:    v = "Stations on now (press: follow)"; break;
       case MENU_DISCOVER: v = "Auto-tour the stations on air"; break;
-      case MENU_PROPAGATION: if(propagation.valid) sprintf(text, "SFI %u  Kp %.1f", propagation.sfi, propagation.kp); else v = "Band conditions (needs Wi-Fi)"; break;
+      case MENU_PROPAGATION: if(propagation.valid) snprintf(text, sizeof(text), "SFI %u  Kp %.1f", propagation.sfi, propagation.kp); else v = "Band conditions (needs Wi-Fi)"; break;
       case MENU_GREYLINE: v = "World map with day and night"; break;
       case MENU_LOGIT:    sprintf(text, "Save to DX log (%d entries)", dxLogCount()); break;
       case MENU_MEMORY:
@@ -3463,8 +3541,12 @@ bool drawMenuValueHint(int x, int y)
       case MENU_SEEKSENS:   v = seekSensDesc[seekSensIdx]; break;
       case MENU_ALARM:
         if(!alarmOn) v = "Off";
-        else if(alarmSlot) snprintf(text, sizeof(text), "%02u:%02u  Mem %u", alarmMinutes / 60, alarmMinutes % 60, alarmSlot);
-        else snprintf(text, sizeof(text), "%02u:%02u", alarmMinutes / 60, alarmMinutes % 60);
+        else
+        {
+          const char *days = alarmDays == 1? " Mon-Fri" : alarmDays == 2? " Sat-Sun" : "";
+          if(alarmSlot) snprintf(text, sizeof(text), "%02u:%02u%s  Mem %u", alarmMinutes / 60, alarmMinutes % 60, days, alarmSlot);
+          else snprintf(text, sizeof(text), "%02u:%02u%s", alarmMinutes / 60, alarmMinutes % 60, days);
+        }
         break;
       case MENU_NIGHTTHEME:
       {
@@ -3596,4 +3678,36 @@ void drawSideBar(uint16_t cmd, int x, int y)
     case CMD_SQUELCH:    drawSquelch(x, y);    break;
     default:             drawInfo(x, y);       break;
   }
+}
+
+//
+// Saved settings are used as indexes into the tables above. Settings written by
+// a different version, or damaged, could point past the end of a table, so bring
+// anything out of range back to a safe value after loading.
+//
+void settingsSanitize()
+{
+  if(bandIdx < 0 || bandIdx >= getTotalBands()) bandIdx = 0;
+  if(themeIdx >= getTotalThemes()) themeIdx = 0;
+  if(dayThemeIdx >= getTotalThemes()) dayThemeIdx = 0;
+  if(nightThemeIdx > getTotalThemes()) nightThemeIdx = 0;
+  if(utcOffsetIdx >= getTotalUTCOffsets()) utcOffsetIdx = 15;
+  if(rdsModeIdx >= getTotalRDSModes()) rdsModeIdx = 0;
+  if(sleepModeIdx >= getTotalSleepModes()) sleepModeIdx = 0;
+  if(FmRegionIdx >= getTotalFMRegions()) FmRegionIdx = 0;
+  if(fmStereoIdx >= getTotalFMStereoModes()) fmStereoIdx = 0;
+  if(uiLayoutIdx >= getTotalUILayouts()) uiLayoutIdx = 0;
+  if(bleModeIdx >= getTotalBluetoothModes()) bleModeIdx = BLE_OFF;
+  if(usbModeIdx >= getTotalUSBModes()) usbModeIdx = USB_OFF;
+  if(tcpModeIdx >= getTotalTCPModes()) tcpModeIdx = TCP_OFF;
+  if(wifiModeIdx >= getTotalWiFiModes()) wifiModeIdx = 0;
+  if(regionIdx >= getTotalRegions()) regionIdx = 0;
+  if(clockModeIdx >= ITEM_COUNT(clockModeDesc)) clockModeIdx = 0;
+  if(soundIdx >= ITEM_COUNT(soundDesc)) soundIdx = 0;
+  if(seekSensIdx >= ITEM_COUNT(seekSensDesc)) seekSensIdx = 1;
+  if(bankIdx >= BANK_COUNT) bankIdx = 0;
+  if(alarmMinutes >= 24 * 60) alarmMinutes = 7 * 60;
+  if(alarmDays > 2) alarmDays = 0;
+  if(alarmSlot > getTotalMemories()) alarmSlot = 0;
+  if(alarmBank >= BANK_COUNT) alarmBank = 0;
 }

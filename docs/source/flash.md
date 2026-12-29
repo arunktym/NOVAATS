@@ -6,6 +6,12 @@ Flashing the firmware can make your receiver unusable.
 
 Before proceeding, please check whether the receiver board has [BOOT & RESET buttons](hardware.md#boot-and-reset-buttons) soldered, which can help to [recover](recovery.md#recovery) it. Also there is a way to [back up](recovery.md#backup) the stock firmware, so you can roll back to it if you want.
 
+## Web installer
+
+The [web installer](https://arunktym.github.io/NOVAATS/install/) writes the current release from your browser. It needs Chrome or Edge on a computer and a USB data cable, and nothing has to be downloaded or installed. Choose your receiver on the page and follow the prompts. Tick "Erase device" for a first install; leave it unticked to keep your settings and stations.
+
+The rest of this page describes the manual methods.
+
 ## Firmware files
 
 ```{hint}

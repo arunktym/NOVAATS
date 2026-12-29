@@ -132,7 +132,9 @@ bool prefsLoadBand(uint8_t idx, bool openPrefs)
   if(result)
   {
     bands[idx].currentFreq    = value.currentFreq;    // Frequency
-    bands[idx].bandMode       = value.bandMode;       // Modulation
+    // Keep the mode only if it exists and suits the band (FM stays on the FM band)
+    if(value.bandMode < getTotalModes() && ((value.bandMode == FM) == (bands[idx].bandType == FM_BAND_TYPE)))
+      bands[idx].bandMode     = value.bandMode;       // Modulation
     bands[idx].currentStepIdx = value.currentStepIdx; // Step
     bands[idx].bandwidthIdx   = value.bandwidthIdx;   // Bandwidth
     bands[idx].usbCal         = value.usbCal;         // USB Calibration
@@ -243,11 +245,13 @@ void prefsSave(uint32_t items)
     prefs.putUChar("DayTheme",    dayThemeIdx);    // Theme to restore at sunrise
     prefs.putString("Locator",    locator);        // Maidenhead locator
     prefs.putUChar("AlarmSlot",   alarmSlot);      // Alarm memory
+    prefs.putUChar("AlarmDays",   alarmDays);      // Alarm days
+    prefs.putUChar("AlarmBank",   alarmBank);      // Bank of the alarm memory
     prefs.putBool("RdsAF",        rdsAfFollow);    // RDS AF following
     prefs.putUShort("NightBrt",   nightBrt);       // Night brightness
     prefs.putUShort("DayBrt",     dayBrt);         // Brightness to restore at sunrise
     prefs.putBool("LowBattOff",   lowBattShutdown); // Protective shutdown
-    prefs.putBytes("Favs",        favMask, sizeof(favMask)); // Favourite slots
+    prefs.putBytes("Favs2",       favMask, sizeof(favMask)); // Favourite slots of each bank
     prefs.putBytes("Follows",     follows, sizeof(FollowEntry) * followCount); // Followed stations
     prefs.putBool("FollowTune",   followAutoTune); // Tune when a followed station starts
     prefs.putBool("Weather",      weatherOn);      // Weather on the clock screen
@@ -359,11 +363,16 @@ bool prefsLoad(uint32_t items)
     dayThemeIdx    = prefs.getUChar("DayTheme", dayThemeIdx);   // Day theme
     prefs.getString("Locator", locator, sizeof(locator));       // Maidenhead locator
     alarmSlot      = prefs.getUChar("AlarmSlot", alarmSlot);    // Alarm memory
+    alarmDays      = prefs.getUChar("AlarmDays", alarmDays);    // Alarm days
+    alarmBank      = prefs.getUChar("AlarmBank", bankIdx);      // Bank of the alarm memory
     rdsAfFollow    = prefs.getBool("RdsAF", rdsAfFollow);       // RDS AF following
     nightBrt       = prefs.getUShort("NightBrt", nightBrt);     // Night brightness
     dayBrt         = prefs.getUShort("DayBrt", dayBrt);         // Day brightness
     lowBattShutdown = prefs.getBool("LowBattOff", lowBattShutdown); // Protective shutdown
-    if(prefs.getBytesLength("Favs") == sizeof(favMask)) prefs.getBytes("Favs", favMask, sizeof(favMask));
+    if(prefs.getBytesLength("Favs2") == sizeof(favMask)) prefs.getBytes("Favs2", favMask, sizeof(favMask));
+    // Before favourites were kept per bank, one list belonged to the active bank
+    else if(prefs.getBytesLength("Favs") == sizeof(favMask[0]))
+      prefs.getBytes("Favs", favMask[bankIdx < BANK_COUNT? bankIdx : 0], sizeof(favMask[0]));
     {
       size_t len = prefs.getBytesLength("Follows");
       followCount = 0;
@@ -409,6 +418,7 @@ bool prefsLoad(uint32_t items)
       bleModeIdx = bleModeIdx == 2 ? BLE_HID : BLE_OFF;
     usbModeIdx     = prefs.getUChar("USBMode", usbModeIdx);     // USB mode
     tcpModeIdx     = prefs.getUChar("TCPMode", TCP_OFF);        // TCP mode
+    settingsSanitize();
 
     // Done with global settings
     prefs.end();

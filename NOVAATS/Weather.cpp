@@ -68,8 +68,11 @@ void weatherTick()
 {
   if(!weatherOn || !sunLocatorValid() || getWiFiStatus() < 2) return;
   if(weather.valid && millis() - weather.fetchedAt < 3600000UL) return;
+  // Retry failed fetches every 5 minutes; the first try does not wait
   static uint32_t lastTry = 0;
-  if(millis() - lastTry < 300000UL) return;   // Retry failed fetches every 5 minutes
+  static bool tried = false;
+  if(tried && millis() - lastTry < 300000UL) return;
+  tried = true;
   lastTry = millis();
   weatherFetch();
 }

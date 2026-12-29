@@ -5,6 +5,9 @@
 #include "Storage.h"
 #include "Utils.h"
 #include "Region.h"
+#include <LittleFS.h>
+#include <HTTPClient.h>
+#include <NetworkClientSecure.h>
 
 //
 // Australian capital city station lists.
@@ -346,14 +349,14 @@ static const PresetStation nswUtility[] =
   { AMHZ(5100),  USB, "VMC Fax 5" },   // BoM Charleville weather fax
   { AMHZ(11030), USB, "VMC Fax11" },
   { AMHZ(13920), USB, "VMC Fax13" },
-  { AMHZ(2182),  USB, "Marine SOS"},   // Marine distress and calling
+  { AMHZ(2182),  USB, "MarineSOS"},   // Marine distress and calling
   { AMHZ(6676),  USB, "VOLMET AU" },   // Australian aviation weather
   { AMHZ(11387), USB, "VOLMET AU" },
   { AMHZ(10000), AM,  "WWVH 10"   },   // Time signals from Hawaii
   { AMHZ(15000), AM,  "WWVH 15"   },
   { AMHZ(27355), LSB, "CB 35 LSB" },   // Australian 27 MHz SSB calling channel
   { AMHZ(27055), AM,  "CB 8 Hwy"  },   // Highway channel
-  { AMHZ(27125), AM,  "CB 16 Call"},   // AM calling channel
+  { AMHZ(27125), AM,  "CB16 Call"},   // AM calling channel
   { AMHZ(14100), USB, "IBP 20m"   },   // International beacons
   { AMHZ(7074),  USB, "FT8 40m"   },
   { AMHZ(14074), USB, "FT8 20m"   },
@@ -401,18 +404,158 @@ const PresetCity presetCities[] =
 
 uint8_t presetCityIdx = 0;
 
-int getTotalPresetCities() { return(ITEM_COUNT(presetCities)); }
+//
+// Downloaded station lists. The file has one line per entry:
+//   C,<city>,<region name>          starts a city list
+//   S,<Hz>,<FM|AM|LSB|USB>,<name>   adds a station to the current city
+// and begins with the line "# NOVAATS station lists 1".
+//
+#define STATIONS_PATH     "/stations.csv"
+#define STATIONS_TEMP     "/stations.tmp"
+#define STATIONS_URL      "https://raw.githubusercontent.com/arunktym/NOVAATS/main/stations/stations.csv"
+#define STATIONS_HEADER   "# NOVAATS station lists 1"
+#define STATIONS_MAX_SIZE (128 * 1024)
+#define DL_MAX_CITIES     80
+#define DL_MAX_STATIONS   2000
+
+struct DlStation { uint32_t freq; uint8_t mode; char name[10]; };
+struct DlCity { char name[16]; uint8_t region; uint16_t first; uint8_t count; };
+
+static DlCity *dlCities = nullptr;
+static DlStation *dlStations = nullptr;
+static int dlCityCount = 0;
+
+extern const uint8_t caBundleStart[] asm("_binary_x509_crt_bundle_start");
+extern const uint8_t caBundleEnd[] asm("_binary_x509_crt_bundle_end");
+
+// Split a line at commas, in place. Returns the number of fields.
+static int splitFields(char *line, char **fields, int maxFields)
+{
+  int n = 0;
+  fields[n++] = line;
+  for(char *c = line ; *c && n < maxFields ; c++)
+    if(*c == ',') { *c = '\0'; fields[n++] = c + 1; }
+  return(n);
+}
+
+// Read a station list file into memory. Leaves the built-in lists in use on any error.
+static bool presetsParse(const char *path)
+{
+  fs::File file = LittleFS.open(path, "r");
+  if(!file) return(false);
+
+  if(!dlCities) dlCities = static_cast<DlCity *>(ps_malloc(DL_MAX_CITIES * sizeof(DlCity)));
+  if(!dlStations) dlStations = static_cast<DlStation *>(ps_malloc(DL_MAX_STATIONS * sizeof(DlStation)));
+  if(!dlCities || !dlStations) { file.close(); return(false); }
+
+  int cities = 0, stations = 0;
+  bool header = false, valid = true;
+  char line[96];
+  while(valid && file.available())
+  {
+    size_t len = file.readBytesUntil('\n', line, sizeof(line) - 1);
+    while(len && (line[len - 1] == '\r' || line[len - 1] == ' ')) len--;
+    line[len] = '\0';
+    if(!header) { header = true; valid = !strcmp(line, STATIONS_HEADER); continue; }
+    if(!len || line[0] == '#') continue;
+
+    char *f[4];
+    int n = splitFields(line, f, 4);
+    if(!strcmp(f[0], "C") && n >= 3 && cities < DL_MAX_CITIES)
+    {
+      DlCity &city = dlCities[cities++];
+      strlcpy(city.name, f[1], sizeof(city.name));
+      int region = regionFind(f[2]);
+      city.region = region < 0? 255 : region;   // Unknown regions show under World only
+      city.first = stations;
+      city.count = 0;
+    }
+    else if(!strcmp(f[0], "S") && n >= 4 && cities && stations < DL_MAX_STATIONS && dlCities[cities - 1].count < 99)
+    {
+      DlStation &st = dlStations[stations];
+      st.freq = strtoul(f[1], nullptr, 10);
+      st.mode = !strcmp(f[2], "FM")? FM : !strcmp(f[2], "AM")? AM : !strcmp(f[2], "LSB")? LSB : !strcmp(f[2], "USB")? USB : 255;
+      strlcpy(st.name, f[3], sizeof(st.name));
+      if(st.mode == 255 || !st.freq) continue;   // Skip a line that is not understood
+      stations++;
+      dlCities[cities - 1].count++;
+    }
+  }
+  file.close();
+
+  if(!valid || !cities || !stations) return(false);
+  dlCityCount = cities;
+  return(true);
+}
+
+void presetsInit()
+{
+  dlCityCount = 0;
+  if(LittleFS.exists(STATIONS_PATH)) presetsParse(STATIONS_PATH);
+}
+
+int presetsDownload()
+{
+  if(getWiFiStatus() < 2) return(-1);
+
+  NetworkClientSecure client;
+  client.setCACertBundle(caBundleStart, caBundleEnd - caBundleStart);
+  client.setHandshakeTimeout(10);
+  HTTPClient http;
+  http.setConnectTimeout(8000);
+  http.setTimeout(8000);
+  http.setUserAgent(getUserAgent());
+  if(!http.begin(client, STATIONS_URL)) return(-1);
+  int code = http.GET();
+  int size = http.getSize();
+  bool ok = code == HTTP_CODE_OK && size <= STATIONS_MAX_SIZE;
+  if(ok)
+  {
+    fs::File file = LittleFS.open(STATIONS_TEMP, "w");
+    ok = file && http.writeToStream(&file) > 0;
+    // A reply without a declared length is checked after it has arrived
+    if(ok && file.size() > STATIONS_MAX_SIZE) ok = false;
+    if(file) file.close();
+  }
+  http.end();
+
+  // Check the new file before it replaces the old one
+  const int previous = dlCityCount;
+  if(ok && presetsParse(STATIONS_TEMP))
+  {
+    LittleFS.remove(STATIONS_PATH);
+    LittleFS.rename(STATIONS_TEMP, STATIONS_PATH);
+    return(dlCityCount);
+  }
+  LittleFS.remove(STATIONS_TEMP);
+  dlCityCount = previous;
+  if(previous) presetsParse(STATIONS_PATH);
+  return(-1);
+}
+
+int getTotalPresetCities() { return(dlCityCount? dlCityCount : (int)ITEM_COUNT(presetCities)); }
+
+const char *presetCityName(int cityIdx)
+{
+  if(cityIdx < 0 || cityIdx >= getTotalPresetCities()) return("");
+  return(dlCityCount? dlCities[cityIdx].name : presetCities[cityIdx].name);
+}
+
+static uint8_t presetCityRegion(int cityIdx)
+{
+  return(dlCityCount? dlCities[cityIdx].region : presetCities[cityIdx].region);
+}
 
 int presetFind(const char *name)
 {
   for(int i=0 ; i<getTotalPresetCities() ; i++)
-    if(!strcmp(presetCities[i].name, name)) return(i);
+    if(!strcmp(presetCityName(i), name)) return(i);
   return(-1);
 }
 
 static bool presetVisible(int i)
 {
-  return(regionIdx==0 || presetCities[i].region==regionIdx);
+  return(regionIdx==0 || presetCityRegion(i)==regionIdx);
 }
 
 int presetVisibleCount()
@@ -450,23 +593,36 @@ int presetLoad(uint8_t cityIdx, bool append)
 {
   if(cityIdx>=getTotalPresetCities()) return(0);
 
-  const PresetCity &city = presetCities[cityIdx];
+  int count = dlCityCount? dlCities[cityIdx].count : presetCities[cityIdx].count;
   int slot = 0;
   if(append)
     for(slot=getTotalMemories()-1 ; slot>=0 && !getMemory(slot).freq ; slot--);
   if(append) slot++;
 
-  for(int i=0 ; i<city.count && slot<getTotalMemories() ; i++)
+  for(int i=0 ; i<count && slot<getTotalMemories() ; i++)
   {
-    const PresetStation &st = city.stations[i];
-    int band = presetFindBand(st.freq, st.mode);
+    uint32_t freq;
+    uint8_t mode;
+    const char *name;
+    if(dlCityCount)
+    {
+      const DlStation &st = dlStations[dlCities[cityIdx].first + i];
+      freq = st.freq; mode = st.mode; name = st.name;
+    }
+    else
+    {
+      const PresetStation &st = presetCities[cityIdx].stations[i];
+      freq = st.freq; mode = st.mode; name = st.name;
+    }
+
+    int band = presetFindBand(freq, mode);
     if(band<0) continue;
 
     Memory memory = {};
-    memory.freq = st.freq;
+    memory.freq = freq;
     memory.band = band;
-    memory.mode = st.mode;
-    strncpy(memory.name, st.name, sizeof(memory.name) - 1);
+    memory.mode = mode;
+    strncpy(memory.name, name, sizeof(memory.name) - 1);
     setMemory(slot++, memory);
   }
 

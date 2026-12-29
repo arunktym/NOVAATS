@@ -24,6 +24,14 @@ extern const PresetCity presetCities[];
 extern uint8_t presetCityIdx;
 
 int getTotalPresetCities();
+const char *presetCityName(int cityIdx);
+
+// Station lists can be replaced by a newer file downloaded over Wi-Fi.
+// presetsInit() loads a downloaded file, if there is one, at startup.
+// presetsDownload() fetches the current file; it returns the number of city
+// lists, or -1 when there is no connection or the file is not usable.
+void presetsInit();
+int presetsDownload();
 
 // Cities shown for the current region ("World" shows every city)
 int presetVisibleCount();

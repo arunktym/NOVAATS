@@ -143,6 +143,14 @@ To preview the theme, paste it to the serial console with the <kbd>^</kbd> chara
 
 Once you are happy, add the resulting colors to `Theme.cpp`.
 
+## Station lists
+
+The city station lists are in `NOVAATS/Presets.cpp`. Receivers can also download them with **Settings → Stations → Update lists**, which reads `stations/stations.csv` from the main branch of the repository. After changing `Presets.cpp`, run `python3 tools/export_stations.py` and commit the regenerated file with it. Station names can have up to nine characters; the script refuses longer ones.
+
+## Web installer
+
+`docs/install/index.html` is the installer page. `tools/build_installer.sh <output> <folder with the release archives> <version>` puts the page, a manifest for each variant and the merged firmware images of a release into one folder. The documentation workflow runs it for the latest release and publishes the result next to the documentation.
+
 ## Testing
 
 Run these before sending a change or making a release.

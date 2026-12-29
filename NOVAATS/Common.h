@@ -24,7 +24,7 @@ static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px
 #define AUTHORS_LINE1  "NOVAATS by Pentapod Pvt Limited"
 
 #define VER_APP        251  // Upstream firmware version this build is based on
-#define VER_NOVAATS      1  // NOVAATS edition release number
+#define VER_NOVAATS      2  // NOVAATS edition release number
 
 // Optional first-boot defaults for a personal build. Create NOVAATS/novaats_local.h
 // (ignored by git) with lines such as:
@@ -239,6 +239,8 @@ extern uint8_t seekSensIdx;
 void applySeekThresholds();
 extern uint16_t alarmMinutes;   // Local time of day in minutes
 extern bool alarmOn;
+extern uint8_t alarmDays;       // 0 = every day, 1 = Monday to Friday, 2 = Saturday and Sunday
+extern uint8_t alarmBank;       // Memory bank the alarm slot belongs to
 extern uint8_t alarmSlot;       // Memory slot + 1 to tune at alarm time, 0 = keep current
 extern bool rdsAfFollow;        // Retune to an RDS alternative frequency when the signal fades
 extern uint16_t nightBrt;       // Brightness used by the night theme

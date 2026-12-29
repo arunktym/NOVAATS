@@ -37,6 +37,8 @@
 #include <vector>
 #include <time.h>
 #include <esp_heap_caps.h>
+#include <esp_partition.h>
+#include <nvs_flash.h>
 
 #define SPLASH_MAX_FILE_SIZE (512U * 1024U)
 
@@ -51,6 +53,9 @@ static void webUploadSplash(AsyncWebServerRequest *request, const String &filena
                             size_t index, uint8_t *data, size_t len, bool final);
 static bool webIsAuthenticated(AsyncWebServerRequest *request);
 static void webUploadFirmwareComplete(AsyncWebServerRequest *request);
+static void webRestoreComplete(AsyncWebServerRequest *request);
+static void webUploadSettings(AsyncWebServerRequest *request, const String &filename,
+                              size_t index, uint8_t *data, size_t len, bool final);
 static void webUpdatePage(AsyncWebServerRequest *request, const OtaStatus &status = otaStatus(), int code = 0);
 static void webUploadFirmware(AsyncWebServerRequest *request, const String &filename,
                               size_t index, uint8_t *data, size_t len, bool final);
@@ -192,8 +197,39 @@ void webScreenshotTick()
 
 // Apply queued web operations on the main task. Screenshot capture runs earlier
 // in the loop so these potentially blocking operations cannot delay it.
+// Settings backup and restore: the whole settings partition as one file.
+// An upload is collected in PSRAM and written by the main task, which then restarts.
+static struct
+{
+  std::mutex mutex;
+  uint8_t *data = nullptr;
+  size_t size = 0;
+  bool failed = false;
+  uint32_t restoreAt = 0;   // millis() at which to write and restart, 0 = nothing pending
+} settingsRestore;
+
+static const esp_partition_t *webSettingsPartition()
+{
+  return esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_NVS, STORAGE_PARTITION);
+}
+
+static void webRestoreTick()
+{
+  std::lock_guard<std::mutex> lock(settingsRestore.mutex);
+  if(!settingsRestore.restoreAt || (int32_t)(millis() - settingsRestore.restoreAt) < 0) return;
+
+  const esp_partition_t *part = webSettingsPartition();
+  drawMessage("Restoring settings");
+  nvs_flash_deinit_partition(STORAGE_PARTITION);
+  if(part && esp_partition_erase_range(part, 0, part->size) == ESP_OK)
+    esp_partition_write(part, 0, settingsRestore.data, part->size);
+  delay(200);
+  ESP.restart();
+}
+
 bool webTick()
 {
+  webRestoreTick();
   otaTick();
   bool redraw = patchesTick();
   // Execute up to a few queued remote keys per loop
@@ -411,6 +447,29 @@ void webInit()
   server.on("/patches", HTTP_GET, webPatchesPage);
   server.on("/patches", HTTP_POST, webPatchesComplete, webUploadPatch);
 
+  server.on("/backup", HTTP_GET, [] (AsyncWebServerRequest *request) {
+    if(!webIsAuthenticated(request)) return request->requestAuthentication();
+    const esp_partition_t *part = webSettingsPartition();
+    uint8_t *buffer = part? static_cast<uint8_t *>(heap_caps_malloc(part->size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)) : nullptr;
+    if(!buffer || esp_partition_read(part, 0, buffer, part->size) != ESP_OK)
+    {
+      free(buffer);
+      return request->send(503, "text/plain", "Unable to read the settings.");
+    }
+    AsyncWebServerResponse *response = request->beginResponse(200, "application/octet-stream", buffer, part->size);
+    if(!response)
+    {
+      free(buffer);
+      return request->send(503, "text/plain", "Unable to start the download.");
+    }
+    // The buffer is sent in place; release it when the connection ends
+    request->onDisconnect([buffer]() { free(buffer); });
+    response->addHeader("Content-Disposition", "attachment; filename=\"novaats-settings.bin\"");
+    response->addHeader("Cache-Control", "no-store");
+    request->send(response);
+  });
+  server.on("/restore", HTTP_POST, webRestoreComplete, webUploadSettings);
+
   // Start web server
   server.begin();
 }
@@ -437,6 +496,59 @@ static void webUploadFirmware(AsyncWebServerRequest *request, const String &file
   }
 
   if(!otaWrite(data, len)) return webUpdatePage(request);
+}
+
+static void webUploadSettings(AsyncWebServerRequest *request, const String &filename,
+                              size_t index, uint8_t *data, size_t len, bool final)
+{
+  if(!webIsAuthenticated(request)) return;
+  const esp_partition_t *part = webSettingsPartition();
+  std::lock_guard<std::mutex> lock(settingsRestore.mutex);
+  if(settingsRestore.restoreAt) return;   // A restore is already on its way
+
+  if(index == 0)
+  {
+    settingsRestore.size = 0;
+    settingsRestore.failed = !part;
+    if(part && !settingsRestore.data)
+      settingsRestore.data = static_cast<uint8_t *>(heap_caps_malloc(part->size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if(!settingsRestore.data) settingsRestore.failed = true;
+  }
+  if(settingsRestore.failed) return;
+
+  // Chunks must arrive in order and fit the partition
+  if(index != settingsRestore.size || index + len > part->size)
+  {
+    settingsRestore.failed = true;
+    return;
+  }
+  memcpy(settingsRestore.data + index, data, len);
+  settingsRestore.size = index + len;
+}
+
+static void webRestoreComplete(AsyncWebServerRequest *request)
+{
+  if(!webIsAuthenticated(request)) return request->requestAuthentication();
+  const esp_partition_t *part = webSettingsPartition();
+  std::lock_guard<std::mutex> lock(settingsRestore.mutex);
+  if(settingsRestore.restoreAt) return request->send(409, "text/plain", "A restore is already in progress.");
+
+  bool ok = part && settingsRestore.data && !settingsRestore.failed && settingsRestore.size == part->size &&
+            request->hasParam("settings", true, true);
+  // Every 4 KB page of a settings backup starts with a state word whose upper 28 bits are set
+  for(size_t page = 0; ok && page < part->size; page += 4096)
+  {
+    uint32_t state;
+    memcpy(&state, settingsRestore.data + page, sizeof(state));
+    if((state & 0xFFFFFFF0) != 0xFFFFFFF0) ok = false;
+  }
+  settingsRestore.failed = false;
+  settingsRestore.size = 0;
+  if(!ok) return request->send(400, "text/plain", "This is not a NOVAATS settings backup. Nothing was changed.");
+
+  settingsRestore.restoreAt = millis() + 1500;
+  if(!settingsRestore.restoreAt) settingsRestore.restoreAt = 1;
+  request->send(200, "text/plain", "Settings restored. The receiver restarts now.");
 }
 
 static void webUploadFirmwareComplete(AsyncWebServerRequest *request)

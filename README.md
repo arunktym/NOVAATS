@@ -18,14 +18,14 @@ clock for where you live. Choose **World** to keep the original wide-open behavi
 | **Region setup** | On first boot the radio asks for your region. Settings → Region changes it later. Each region sets the FM band edges, FM de-emphasis (50 µs or 75 µs), MW channel spacing (9 or 10 kHz), RDS style (EU or US) and a default time zone. **World** keeps the original defaults. |
 | **Station presets** | Settings → Stations loads the main AM and FM stations of your city into the memory slots. Cities are filtered by region. |
 | **Quick tour** | Four screens that explain the knob, the menus and where to find things. Shown after setup and available from Settings → Quick Tour. |
-| **Simple menu style** | The first start asks whether you want simple or full menus; Settings → Menu Style changes it later. Simple hides the expert items (AGC, AVC, soft mute, calibration, DSP patches, serial ports) for a short, friendly menu. |
+| **Simple menu style** | The first start asks whether you want simple or full menus; Settings → Menu Style changes it later. Simple shows only the essentials: eight menu entries and thirteen settings. |
 | **Live menu values** | While browsing a menu, the current value of the highlighted item is shown under the frequency. |
 
 **Finding stations**
 
 | Feature | What it does |
 |---------|--------------|
-| **Auto Store** | Menu → Auto Store seeks through the current FM or AM band once and stores every station found into free memory slots. |
+| **Auto Store** | Menu → Auto Store seeks through the current FM or AM band once and stores the stations found into free memory slots. Each one is checked twice, FM stations are named from RDS, and the strongest are kept when space is short. |
 | **ETM** | Menu → ETM scans the band into a temporary list; the knob then steps straight from station to station. |
 | **On Air** | Menu → On Air lists the shortwave stations broadcasting right now on the current band (from the EiBi schedule). Click to tune. |
 | **Discover** | Menu → Discover plays every station on air on the current shortwave band for ten seconds each. Click to stay. |
@@ -54,7 +54,7 @@ clock for where you live. Choose **World** to keep the original wide-open behavi
 | **Daylight saving** | Time zones such as AEST/AEDT, NZST/NZDT, GMT/BST, CET/CEST and ET/EDT switch between standard and daylight time automatically. |
 | **Clock sleep screen** | Sleep Mode: Clock shows a dimmed clock with date, zone, UTC, sunrise/sunset and the tuned station instead of a blank display. |
 | **UTC clock** | Settings → Clock shows local time, UTC, or alternates between both in the info panel. |
-| **Alarm** | Settings → Alarm wakes the display and audio at a local time, optionally on a chosen memory. |
+| **Alarm** | Settings → Alarm wakes the display and audio at a local time, every day, on weekdays or at weekends, optionally on a chosen memory. A click snoozes it for nine minutes. |
 | **Battery protection** | Low battery warning and an optional protective shutdown when the cell is nearly empty. |
 | **Sunrise, sunset, night theme** | Enter your Maidenhead locator on the web Config page. The clock screen shows sunrise and sunset, and Settings → Night Theme switches to a chosen theme after sunset and back at sunrise. |
 | **Ten new themes** | Amber, Matrix, Nord, Solarized, Paper, Outback, Reef, Contrast, Midnight and Sunset. |
@@ -68,6 +68,7 @@ clock for where you live. Choose **World** to keep the original wide-open behavi
 |---------|--------------|
 | **Web remote** | The web interface gains a Remote page with tuning, band, volume, mode, step, bandwidth and knob buttons, direct frequency entry and live status. |
 | **Region on the web** | The Config page can set the region and the locator. |
+| **Settings backup** | The Config page downloads all settings, stations and Wi-Fi details as one file and restores them. |
 | **Computer control** | Kenwood TS-2000 CAT (flrig, fldigi) and FM-DX (XDR-GTK) over USB, Wi-Fi or Bluetooth, besides the ad hoc protocol. |
 | **Receiver name** | The Config page sets the Wi-Fi, Bluetooth and `.local` name of the radio. |
 
@@ -139,6 +140,11 @@ PSRAM type exactly as for the original firmware: **OSPI** for boards with 8 MB o
 must show a non-zero PSRAM size; if it shows zero, flash the other variant.
 
 ## Flashing
+
+The easiest way is the [web installer](https://arunktym.github.io/NOVAATS/install/): connect the receiver, open the page in Chrome or Edge and press Install.
+
+To do it by hand:
+
 
 Download the release ZIP for your variant from the [releases page](https://github.com/arunktym/NOVAATS/releases) and flash it over USB with
 [esptool](https://docs.espressif.com/projects/esptool/):

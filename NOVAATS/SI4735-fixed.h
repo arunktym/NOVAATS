@@ -69,6 +69,9 @@ class SI4735_fixed: public SI4735
       return(true);
     }
 
+    // Forget the RDS station name collected so far
+    void clearRdsStationName() { clearRdsBuffer0A(); }
+
     bool pollTuneStatus(bool cancel = false)
     {
       bool complete = !cancel && (getInterruptStatus().raw & 0x01);

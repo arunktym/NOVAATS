@@ -1,6 +1,7 @@
 #ifndef MENU_H
 #define MENU_H
 
+#include "Banks.h"
 #include "Common.h"
 
 // Bands whose limits are configured by the region
@@ -198,7 +199,10 @@ const char *getCurrentUTCOffsetName();
 void startTour();
 void applyDisplayInvert();
 void alarmTick();
-extern uint8_t favMask[13];
+extern uint8_t favMask[BANK_COUNT][13];   // Favourite slots of each memory bank
+void getSeekThresholds(uint8_t *rssiMin, uint8_t *snrMin);   // For the current mode
+void settingsSanitize();                  // Bring loaded settings back into range
+bool alarmSnooze();                       // Use a click to snooze a sounding alarm
 bool favIsSet(int slot);
 void favSet(int slot, bool on);
 bool drawMenuValueHint(int x, int y);

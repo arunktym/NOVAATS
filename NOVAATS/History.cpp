@@ -40,6 +40,17 @@ void historySave()
   lastSave = millis();
 }
 
+// Slot changes are only tracked once the saved memories have been loaded
+static bool tracking = false;
+void historyTrack(bool on) { tracking = on; }
+
+void historyClearSlot(int slot)
+{
+  if(!tracking || !stats || slot < 0 || slot >= HISTORY_SLOTS) return;
+  memset(stats[slot], 0, sizeof(stats[slot]));
+  dirty = true;
+}
+
 static int tunedSlot()
 {
   for(int i=0 ; i<getTotalMemories() && i<HISTORY_SLOTS ; i++)

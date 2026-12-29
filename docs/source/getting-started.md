@@ -30,8 +30,9 @@ See [Backup](recovery.md#backup).
 
 ## 3. Install NOVAATS
 
-Download the archive for your variant from the [releases page](https://github.com/arunktym/NOVAATS/releases) and follow [Flashing the firmware](flash.md).
-The browser method needs no software to be installed.
+The easiest way is the [web installer](https://arunktym.github.io/NOVAATS/install/): open it in Chrome or Edge, choose your receiver and press Install.
+
+To do it by hand, download the archive for your variant from the [releases page](https://github.com/arunktym/NOVAATS/releases) and follow [Flashing the firmware](flash.md).
 
 If the radio ran another firmware before, hold the knob down while you switch the radio on. This clears the old
 settings, and the first-start setup then appears.

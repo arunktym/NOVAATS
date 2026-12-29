@@ -1,3 +1,5 @@
+#include "Menu.h"
+#include "History.h"
 #include "Memories.h"
 #include "Utils.h"
 
@@ -36,9 +38,23 @@ Memory getMemory(uint8_t slot)
   return(memories[slot]);
 }
 
-void setMemory(uint8_t slot, const Memory &memory)
+// A slot read from a damaged file could name a band or mode that does not exist,
+// and the menus use both as table indexes. Such a slot is stored as empty.
+static Memory checkedMemory(const Memory &memory)
 {
+  if(memory.freq && (memory.mode >= getTotalModes() || memory.band >= getTotalBands())) return Memory{};
+  Memory checked = memory;
+  checked.name[sizeof(checked.name) - 1] = '\0';
+  return checked;
+}
+
+void setMemory(uint8_t slot, const Memory &value)
+{
+  if(slot >= MEMORY_COUNT) return;
+  const Memory memory = checkedMemory(value);
   MemoryLock lock;
+  // A different station in the slot starts a fresh listening history
+  if(memories[slot].freq != memory.freq || memories[slot].mode != memory.mode) historyClearSlot(slot);
   memories[slot] = memory;
   indexDirty = true;
 }
@@ -46,7 +62,12 @@ void setMemory(uint8_t slot, const Memory &memory)
 void setMemories(const Memory *replacement)
 {
   MemoryLock lock;
-  memcpy(memories, replacement, MEMORY_COUNT * sizeof(Memory));
+  for(int i=0 ; i<MEMORY_COUNT ; i++)
+  {
+    const Memory memory = checkedMemory(replacement[i]);
+    if(memories[i].freq != memory.freq || memories[i].mode != memory.mode) historyClearSlot(i);
+    memories[i] = memory;
+  }
   indexDirty = true;
 }
 

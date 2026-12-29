@@ -19,6 +19,9 @@ static void dxLogCsvField(fs::File &file, const char *text)
   file.write('"');
 }
 
+// Counting reads the whole file, so remember the result
+static int cachedCount = -1;
+
 bool dxLogAdd()
 {
   bool fresh = !LittleFS.exists(DXLOG_PATH);
@@ -51,20 +54,24 @@ bool dxLogAdd()
   dxLogCsvField(file, station);
   file.print("\n");
   file.close();
+  cachedCount = -1;
   return(true);
 }
 
 int dxLogCount()
 {
+  if(cachedCount >= 0) return(cachedCount);
   fs::File file = LittleFS.open(DXLOG_PATH, "r");
   if(!file) return(0);
   int lines = 0;
   while(file.available()) if(file.read() == '\n') lines++;
   file.close();
-  return(lines > 0? lines - 1 : 0);
+  cachedCount = lines > 0? lines - 1 : 0;
+  return(cachedCount);
 }
 
 void dxLogClear()
 {
   LittleFS.remove(DXLOG_PATH);
+  cachedCount = 0;
 }

@@ -95,7 +95,7 @@ esptool --chip esp32s3 --port SERIAL_PORT write-flash 0x7e0000 novaats-settings.
 The file contains your Wi-Fi passwords and the web login. Keep it private.
 ```
 
-The memory slots alone can also be exported and imported as a file on the web Memory page.
+The same backup can be made without any tools on the web Config page, under **Backup**. The memory slots alone can also be exported and imported as a file on the web Memory page.
 
 ## Things NOVAATS does not do
 

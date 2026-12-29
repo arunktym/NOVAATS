@@ -212,6 +212,7 @@ void setup()
   // Initialize flash file system
   diskInit();
   historyInit();
+  presetsInit();
 
   if(!ESP.getPsramSize() || !memoriesInit()) {
     ledcWrite(PIN_LCD_BL, 255);       // Default value 255 = 100%
@@ -269,6 +270,7 @@ void setup()
 
   // If loading memories fails, save default memories
   if(!prefsLoad(SAVE_MEMORIES|SAVE_VERIFY)) prefsSave(SAVE_MEMORIES);
+  historyTrack(true);
 
   // If loading bands fails, save default bands
   if(!prefsLoad(SAVE_BANDS|SAVE_VERIFY)) prefsSave(SAVE_BANDS);
@@ -819,6 +821,8 @@ bool handleClick(bool shortPress)
 {
   const uint16_t shortcut = dialVolume ? CMD_TUNE : CMD_VOLUME;
   elapsedSleep = elapsedCommand = millis();
+  // A click while the alarm sounds snoozes it
+  if(alarmSnooze()) return true;
   if(sleepOn())
   {
     if(currentSleep)

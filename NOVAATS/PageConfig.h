@@ -63,6 +63,14 @@ static const char pageConfig[] PROGMEM = R"HTML(<H1>{{title}}</H1>
     <TR><TH COLSPAN="2" CLASS="HEADING"><INPUT TYPE="SUBMIT" VALUE="Save"></TH></TR>
   </TABLE>
 </FORM>
+<FORM ACTION="/restore" METHOD="POST" ENCTYPE="multipart/form-data" ONSUBMIT="return confirm('Replace all settings, stations and Wi-Fi details with this backup and restart?')">
+  <TABLE COLUMNS="2">
+    <TR><TH COLSPAN="2" CLASS="HEADING">Backup</TH></TR>
+    <TR><TD CLASS="LABEL">Save</TD><TD><A HREF="/backup">Download settings backup</A><BR><SMALL>Settings, bands, memory slots and Wi-Fi details in one file. It contains your Wi-Fi passwords: keep it private.</SMALL></TD></TR>
+    <TR><TD CLASS="LABEL">Restore</TD><TD><INPUT TYPE="FILE" NAME="settings" ACCEPT=".bin" REQUIRED><BR><SMALL>Replaces everything with the backup, then the receiver restarts.</SMALL></TD></TR>
+    <TR><TH COLSPAN="2" CLASS="HEADING"><INPUT TYPE="SUBMIT" VALUE="Restore"></TH></TR>
+  </TABLE>
+</FORM>
 <SCRIPT>
 function browserDateTime(submit) {
   const enabled = document.getElementById('browserdatetime').checked;
