@@ -441,7 +441,7 @@ static int presetFindBand(uint32_t freq, uint8_t mode)
   }
 
   for(int i=0 ; i<getTotalBands() ; i++)
-    if(bands[i].bandMode==mode && isFreqInBand(&bands[i], freq)) return(i);
+    if(bands[i].defaultMode==mode && isFreqInBand(&bands[i], freq)) return(i);
 
   return(-1);
 }

@@ -52,21 +52,33 @@ bool propagationFetch()
   if(getWiFiStatus() < 2) return(false);
   String body;
 
+  // NOAA has published this file with "Flux"/"TimeStamp" and with "flux"/"time_tag" keys
   if(!httpsGet(fluxUrl, body)) return(false);
-  int flux = jsonValue(body, "Flux").toInt();
+  String fluxText = jsonValue(body, "Flux");
+  if(!fluxText.length()) fluxText = jsonValue(body, "flux");
   String stamp = jsonValue(body, "TimeStamp");
+  if(!stamp.length()) stamp = jsonValue(body, "time_tag");
+  int flux = fluxText.toInt();
   if(flux < 50 || flux > 400) return(false);
 
-  // The K index file is an array of rows; the last row holds the latest value
+  // The K index file is a list of rows; the last row holds the latest value.
+  // Rows are objects with a "Kp" key, or (older format) arrays with Kp second.
   if(!httpsGet(kpUrl, body)) return(false);
-  int last = body.lastIndexOf('[');
-  if(last < 0) return(false);
-  int c1 = body.indexOf(',', last);
-  int c2 = c1 < 0? -1 : body.indexOf(',', c1 + 1);
-  if(c1 < 0 || c2 < 0) return(false);
-  String kpText = body.substring(c1 + 1, c2);
-  kpText.replace("\"", "");
+  String kpText;
+  int key = body.lastIndexOf("\"Kp\":");
+  if(key >= 0) kpText = jsonValue(body, "Kp", key);
+  else
+  {
+    int last = body.lastIndexOf('[');
+    if(last < 0) return(false);
+    int c1 = body.indexOf(',', last);
+    int c2 = c1 < 0? -1 : body.indexOf(',', c1 + 1);
+    if(c1 < 0 || c2 < 0) return(false);
+    kpText = body.substring(c1 + 1, c2);
+    kpText.replace("\"", "");
+  }
   kpText.trim();
+  if(!kpText.length() || !isDigit(kpText[0])) return(false);
   float kp = kpText.toFloat();
   if(kp < 0 || kp > 9) return(false);
 

@@ -18,7 +18,7 @@ clock for where you live. Choose **World** to keep the original wide-open behavi
 | **Region setup** | On first boot the radio asks for your region. Settings → Region changes it later. Each region sets the FM band edges, FM de-emphasis (50 µs or 75 µs), MW channel spacing (9 or 10 kHz), RDS style (EU or US) and a default time zone. **World** keeps the original defaults. |
 | **Station presets** | Settings → Stations loads the main AM and FM stations of your city into the memory slots. Cities are filtered by region. |
 | **Quick tour** | Four screens that explain the knob, the menus and where to find things. Shown after setup and available from Settings → Quick Tour. |
-| **Simple menu style** | Settings → Menu Style: Simple hides the expert items (AGC, AVC, soft mute, calibration, DSP patches, serial ports) for a short, friendly menu. |
+| **Simple menu style** | The first start asks whether you want simple or full menus; Settings → Menu Style changes it later. Simple hides the expert items (AGC, AVC, soft mute, calibration, DSP patches, serial ports) for a short, friendly menu. |
 | **Live menu values** | While browsing a menu, the current value of the highlighted item is shown under the frequency. |
 
 **Finding stations**

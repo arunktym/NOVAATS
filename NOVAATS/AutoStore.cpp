@@ -51,6 +51,7 @@ int autoStoreRun()
   if(slot<0) return(0);
 
   // Silence the audio during the run
+  const uint32_t startFreq = currentFrequency;
   muteOn(MUTE_TEMP, true, !audioClamp);
 
   // Start just above the band's lower edge so the first seek lands on the first station
@@ -85,7 +86,8 @@ int autoStoreRun()
     }
   }
 
-  updateFrequency(freqToHz(rx.getFrequency(), currentMode), true);
+  // Return to the frequency that was tuned before the scan
+  updateFrequency(startFreq, false);
   clearStationInfo();
   identifyFrequency(currentFrequency);
   if(stored) prefsRequestSave(SAVE_MEMORIES, true);
@@ -117,6 +119,7 @@ int etmScan()
   etmBand = bandIdx;
 
   const Band *band = getCurrentBand();
+  const uint32_t startFreq = currentFrequency;
   muteOn(MUTE_TEMP, true, !audioClamp);
   updateFrequency(band->minimumFreq, false);
   uint32_t lastFreq = currentFrequency;
@@ -135,8 +138,9 @@ int etmScan()
     etmList[etmTotal++] = freq;
   }
 
+  // Start on the first station, or return to where we were if none was found
   if(etmTotal) updateFrequency(etmList[0], false);
-  else updateFrequency(freqToHz(rx.getFrequency(), currentMode), true);
+  else updateFrequency(startFreq, false);
   clearStationInfo();
   identifyFrequency(currentFrequency);
   muteOn(MUTE_TEMP, false, !audioClamp);

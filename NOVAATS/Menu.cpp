@@ -1731,8 +1731,21 @@ static void doInvert(int16_t enc)
   prefsRequestSave(SAVE_SETTINGS);
 }
 
+// First boot: set once the menu style question has been asked
+static bool menuStyleAsked = false;
+
 void startTour()
 {
+  // During the first-boot setup, ask for the menu style before the tour
+  if(regionSetupPending && !menuStyleAsked)
+  {
+    menuStyleAsked = true;
+    simpleMenu = true;
+    currentCmd = CMD_MENUSTYLE;
+    statusShow("Simple or full menus?", "Turn to choose, then click", 0);
+    return;
+  }
+
   tourPage = 0;
   currentCmd = CMD_TOUR;
 }
@@ -2351,6 +2364,13 @@ bool clickHandler(uint16_t cmd, bool shortPress)
     case CMD_REGION:   clickRegion(shortPress);break;
     case CMD_PRESETS:  clickPresets(shortPress);break;
     case CMD_TOUR:     clickTour(shortPress);break;
+    case CMD_MENUSTYLE:
+      // First-boot setup continues with the tour; otherwise close as usual
+      if(!regionSetupPending) return(false);
+      statusShow(nullptr);
+      prefsRequestSave(SAVE_SETTINGS);
+      startTour();
+      break;
     case CMD_BANK:     clickBank(shortPress);break;
     case CMD_ALARM:    clickAlarm(shortPress);break;
     case CMD_FAVS:     clickFavs(shortPress);break;
@@ -2429,17 +2449,27 @@ static const char *menuText(const char *text, char (&buffer)[32])
   return buffer;
 }
 
+// Capitals are wider: keep the original spelling when they would not fit
+static const char *menuTextFit(const char *text, char (&buffer)[32], const lgfx::IFont *font, int maxWidth)
+{
+  const char *upper = menuText(text, buffer);
+  return upper != text && spr.textWidth(upper, font) > maxWidth ? text : upper;
+}
+
+static constexpr int MENU_TEXT_WIDTH = MENU_WIDTH - 4;  // Room inside the sidebar
+static constexpr int ZOOM_TEXT_WIDTH = 176 - 8;         // Room inside the zoomed box
+
 static void drawMenuText(const char *text, int x, int y, const lgfx::IFont *font = nullptr)
 {
   char buffer[32];
-  spr.drawString(menuText(text, buffer), x, y, font);
+  spr.drawString(font ? menuTextFit(text, buffer, font, MENU_TEXT_WIDTH) : menuText(text, buffer), x, y, font);
 }
 
 static void drawZoomedOption(const char *text)
 {
   if(!zoomMenu) return;
   char buffer[32];
-  drawZoomedMenu(menuText(text, buffer));
+  drawZoomedMenu(menuTextFit(text, buffer, FONT_LARGE, ZOOM_TEXT_WIDTH));
 }
 
 static void drawCommon(const char *title, int x, int y, bool cursor = false)
@@ -2460,11 +2490,11 @@ static void drawCommon(const char *title, int x, int y, bool cursor = false)
 }
 
 // Row zero is the highlighted item at the center of the list.
-static void drawMenuRow(const char *text, int x, int y, int row, const lgfx::IFont *font = FONT_SMALL)
+static void drawMenuRow(const char *text, int x, int y, int row, const lgfx::IFont *font = FONT_SMALL, const char *zoomText = nullptr)
 {
   if(row == 0)
   {
-    drawZoomedMenu(text);
+    drawZoomedMenu(zoomText ? zoomText : text);
     spr.setTextColor(TH.menu_hl_text, TH.menu_hl_bg);
   }
   else spr.setTextColor(TH.menu_item);
@@ -2475,8 +2505,9 @@ static void drawMenuRow(const char *text, int x, int y, int row, const lgfx::IFo
 
 static void drawOptionRow(const char *option, int x, int y, int row)
 {
-  char buffer[32];
-  drawMenuRow(menuText(option, buffer), x, y, row);
+  char buffer[32], zoomBuffer[32];
+  const char *zoomText = row == 0 ? menuTextFit(option, zoomBuffer, FONT_LARGE, ZOOM_TEXT_WIDTH) : nullptr;
+  drawMenuRow(menuTextFit(option, buffer, FONT_SMALL, MENU_TEXT_WIDTH), x, y, row, FONT_SMALL, zoomText);
 }
 
 static void drawMenu(int x, int y)
@@ -3054,7 +3085,9 @@ static void drawMenuStyle(int x, int y)
   drawZoomedMenu(settings[MENU_MENUSTYLE]);
   spr.setTextDatum(MC_DATUM);
   spr.setTextColor(TH.menu_param);
-  spr.drawString(simpleMenu ? "Simple" : "Full", x + MENU_WIDTH / 2, 60+y, FONT_LARGE);
+  spr.drawString(simpleMenu ? "Simple" : "Full", x + MENU_WIDTH / 2, 56+y, FONT_LARGE);
+  spr.setTextColor(TH.menu_item);
+  spr.drawString(simpleMenu ? "the basics" : "everything", x + MENU_WIDTH / 2, 84+y, FONT_SMALL);
 }
 
 static void drawSound(int x, int y)

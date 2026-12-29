@@ -185,6 +185,9 @@ bool followRemove(int idx)
 {
   if(idx < 0 || idx >= followCount) return(false);
   for(int i=idx ; i<followCount-1 ; i++) follows[i] = follows[i+1];
+  // Keep each station's "already on air" flag with its entry
+  uint8_t low = followOnAirMask & ((1 << idx) - 1);
+  followOnAirMask = low | ((followOnAirMask >> (idx + 1)) << idx);
   followCount--;
   prefsRequestSave(SAVE_SETTINGS);
   return(true);

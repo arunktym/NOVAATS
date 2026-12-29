@@ -892,7 +892,7 @@ void loop()
   {
     if(currentCmd != CMD_NONE && currentCmd != CMD_SEEK && currentCmd != CMD_SCAN && currentCmd != CMD_MEMORY && currentCmd != CMD_ETM && currentCmd != CMD_DISCOVER &&
        currentCmd != CMD_TOUR && currentCmd != CMD_ONAIR && currentCmd != CMD_PROPAGATION && currentCmd != CMD_GREYLINE &&
-       !(regionSetupPending && (currentCmd == CMD_REGION || currentCmd == CMD_PRESETS)))
+       !(regionSetupPending && (currentCmd == CMD_REGION || currentCmd == CMD_PRESETS || currentCmd == CMD_MENUSTYLE)))
     {
       currentCmd = CMD_NONE;
       needRedraw = true;

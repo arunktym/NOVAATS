@@ -137,7 +137,7 @@ The ad hoc protocol is the main remote-control protocol. It can be used over:
 | <kbd>@</kbd> | Get Theme           | Print the current color theme                                                                    |
 | <kbd>^</kbd> | Set Theme           | Set the current color theme as a list of HEX numbers (effective until a power cycle)             |
 
-Memory names can contain up to 9 printable ASCII characters. Omit the name field to keep the existing name, or append a comma with no name to clear it (for example, `#01,VHF,107900000,FM,`). The `$` command includes non-empty names in its output.
+Memory names can contain up to 9 printable ASCII characters. Omit the name field to keep the existing name, or append a comma with no name to clear it (for example, `#01,FM,107900000,FM,`). The `$` command includes non-empty names in its output.
 
 End `F` and `#` commands with CR, LF, or CRLF.
 
@@ -214,7 +214,7 @@ Select **CAT TS-2000** under `Settings -> USB Port`, `TCP Port`, or `Bluetooth`.
 | `FA`, `FB` | Read/set | VFO A/B frequency in Hz (11 digits). Selects a suitable band automatically; changing the inactive VFO does not retune reception. |
 | `FR` | Read/set | Active receive VFO: `0` = A, `1` = B. |
 | `FT` | Read/set | Reports the active VFO; accepts only that same VFO (no split). |
-| `MD` | Read/set | Mode: `1` = LSB, `2` = USB, `4` = FM, `5` = AM. FM is limited to the receiver's VHF band. |
+| `MD` | Read/set | Mode: `1` = LSB, `2` = USB, `4` = FM, `5` = AM. FM is limited to the receiver's FM band. |
 | `AG0` | Read/set | Volume, `000`–`255`, rounded to the receiver's levels. |
 | `SQ0` | Read/set | Squelch, `000`–`255`, preserving the RSSI/SNR selection. |
 | `SM0` | Read | Estimated signal strength, `0000`–`0030`. |
