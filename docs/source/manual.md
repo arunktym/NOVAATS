@@ -98,7 +98,7 @@ The menu can be invoked by clicking the encoder button and is closed automatical
 * **Invert** - Inverts the display colours.
 * **Scroll Dir.** - Menu scroll direction for clockwise encoder turn.
 * **Tune Accel** - Speeds up tuning when the knob is turned quickly. Turn it off for one step per click at any speed.
-* **Seek Sens.** - How strong a station must be for Seek, Auto Store and ETM to stop: **Low** stops only on strong stations, **Normal** is the original behaviour, **High** stops on almost anything.
+* **Seek Sens.** - How strong a station must be for Seek, Auto Store and ETM to stop: **Low** stops only on strong stations, **Normal** uses the receiver chip's standard thresholds, **High** also stops on weak stations.
 * **Battery** - Show the battery as voltage or as an estimated percentage.
 * **Low Batt Off** - Shows a "Battery low" warning below about 3.45 V and, when enabled, shuts the receiver down below about 3.25 V to protect the cell.
 * **RDS AF** - When enabled, a weak FM station is replaced by one of the alternative frequencies it announces over RDS, provided that frequency carries the same station (same PI code) with a clearly stronger signal. The switch is announced in the status area.

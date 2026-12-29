@@ -68,10 +68,12 @@ int autoStoreRun()
 
     rx.seekStationProgress(showFrequencySeek, scanAbort, 1);
     if(scanAborted) break;
+    // A seek that ends at the band edge or times out has not found a station
+    const bool found = rx.getStatusValid() && !rx.getBandLimit();
     uint32_t freq = freqToHz(rx.getFrequency(), currentMode);
 
-    // Wrapped around or stuck: done
-    if(freq<=lastFreq) break;
+    // Band edge, wrapped around or stuck: done
+    if(!found || freq<=lastFreq) break;
     lastFreq = freq;
 
     if(!autoStoreKnown(freq))
@@ -132,8 +134,9 @@ int etmScan()
     if(scanAbort()) break;
     rx.seekStationProgress(showFrequencySeek, scanAbort, 1);
     if(scanAborted) break;
+    const bool found = rx.getStatusValid() && !rx.getBandLimit();
     uint32_t freq = freqToHz(rx.getFrequency(), currentMode);
-    if(freq<=lastFreq) break;
+    if(!found || freq<=lastFreq) break;
     lastFreq = freq;
     etmList[etmTotal++] = freq;
   }

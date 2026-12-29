@@ -459,8 +459,9 @@ int getTotalSeekSens() { return(ITEM_COUNT(seekSensDesc)); }
 
 void applySeekThresholds()
 {
-  // {FM RSSI, FM SNR, AM RSSI, AM SNR}: Low stops only on strong stations, High on almost anything
-  static const uint8_t thresholds[3][4] = { { 14, 5, 22, 7 }, { 5, 2, 10, 3 }, { 2, 1, 5, 1 } };
+  // {FM RSSI, FM SNR, AM RSSI, AM SNR}: Low stops only on strong stations, Normal uses the
+  // SI4732 default thresholds, High stops on weak stations too
+  static const uint8_t thresholds[3][4] = { { 25, 5, 30, 7 }, { 20, 3, 25, 5 }, { 8, 2, 12, 3 } };
   const uint8_t *t = thresholds[seekSensIdx > 2? 1 : seekSensIdx];
   if(currentMode == FM)
   {
@@ -3082,7 +3083,9 @@ static void drawToggle(const char *title, bool enabled, int x, int y)
 static void drawMenuStyle(int x, int y)
 {
   drawCommon(settings[MENU_MENUSTYLE], x, y);
-  drawZoomedMenu(settings[MENU_MENUSTYLE]);
+  // The first-start setup asks a question; later this is an ordinary setting
+  if(regionSetupPending) drawZoomedMenu("Simple or Full?");
+  else drawZoomedOption(settings[MENU_MENUSTYLE]);
   spr.setTextDatum(MC_DATUM);
   spr.setTextColor(TH.menu_param);
   spr.drawString(simpleMenu ? "Simple" : "Full", x + MENU_WIDTH / 2, 56+y, FONT_LARGE);
