@@ -54,6 +54,9 @@ The wrong firmware variant is installed. The screen names the variant to try (OS
 * Enter or correct the network name and password on the web Wi-Fi page. To reach that page without a working connection, choose
   Settings → Wi-Fi → **AP Only**, join the radio's own network and open <http://10.1.1.1>. See [Initial configuration](manual.md#initial-configuration).
 * Switch back to **Connect** afterwards. In the AP modes anyone nearby can join the radio's network.
+* **The details are right but it still does not join.** The receiver's Wi-Fi antenna is small and inside the case, so it hears the router much more weakly than a phone or laptop in the same place. In our test the laptop saw the router at -58 dBm and the receiver at about -80 dBm, and joining failed until the transmit power was raised. On the web Config page set **Wi-Fi TX Power** to 20 dBm (reach the page through **AP Only** as above), or move the receiver closer to the router.
+* If your home network uses addresses that start with 10.1.1, use **Connect**, not **AP+Connect**: the receiver's own network uses the same range.
+* A large download, such as an update or the schedule, can time out on a weak link. It fails safely; try again closer to the router.
 
 ## HF Cond., Weather, On Air or Discover show nothing
 
@@ -68,6 +71,10 @@ The wrong firmware variant is installed. The screen names the variant to try (OS
 
 * Choose your zone in Settings → UTC Offset. The named zones at the end of the list, such as AEST/AEDT or CET/CEST, follow daylight saving by themselves.
 * The clock sets itself over Wi-Fi, or from an FM station that sends the time when Settings → RDS includes CT. You can also set it in Settings → Date/Time.
+
+## An update over USB seems to do nothing
+
+After an update over Wi-Fi the receiver starts from its second firmware slot. Writing only `NOVAATS.ino.bin` over USB then changes the first slot, which is not the one in use. Write `boot_app0.bin` at `0xe000` together with it, as shown in [Updating over USB](flash.md#updating-over-usb-without-losing-settings).
 
 ## Update FW cannot find a release
 

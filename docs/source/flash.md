@@ -49,12 +49,14 @@ Do not omit `boot_app0.bin` when flashing separate files. For older release arch
 
 ## Updating over USB without losing settings
 
-To update a receiver that already runs NOVAATS, write only the application file. The settings, memory slots and
+To update a receiver that already runs NOVAATS, write the application file together with the small boot selector. The settings, memory slots and
 downloaded schedule are kept:
 
 ```shell
-esptool --chip esp32s3 --port SERIAL_PORT write-flash 0x10000 NOVAATS.ino.bin
+esptool --chip esp32s3 --port SERIAL_PORT write-flash 0xe000 boot_app0.bin 0x10000 NOVAATS.ino.bin
 ```
+
+Do not leave out `boot_app0.bin`. An update over Wi-Fi installs into a second slot and starts the receiver from there, so writing only `NOVAATS.ino.bin` would leave the receiver running the version it had.
 
 Use the file for the same variant that is already installed. If a release note says that a full flash is required, use one of the full methods below instead.
 

@@ -153,20 +153,24 @@ void drawPropagation()
     int col = i % 2, row = i / 2;
     int x = 4 + col * 160, y = 32 + row * 26;
     uint8_t r = propagationRating(bandsM[i], night);
-    snprintf(text, sizeof(text), "%2um  %s MHz", bandsM[i], bandFreq[i]);
+    // Two columns of 160 pixels: label, three bars and the rating word must fit in each
+    snprintf(text, sizeof(text), "%2um  %s", bandsM[i], bandFreq[i]);
     spr.setTextDatum(TL_DATUM);
     spr.setTextColor(TH.text);
     spr.drawString(text, x, y, FONT_SMALL);
     // Rating bar and word
     for(int b=0 ; b<3 ; b++)
-      spr.fillRoundRect(x + 92 + b * 14, y + 3, 11, 10, 2, b < r? colors[r] : TH.scale_line);
+      spr.fillRoundRect(x + 62 + b * 14, y + 3, 11, 10, 2, b < r? colors[r] : TH.scale_line);
     spr.setTextColor(colors[r]);
-    spr.drawString(propagationRatingName(r), x + 136, y, FONT_SMALL);
+    spr.drawString(propagationRatingName(r), x + 106, y, FONT_SMALL);
   }
 
   spr.setTextDatum(BL_DATUM);
   spr.setTextColor(TH.text_muted);
-  snprintf(text, sizeof(text), "NOAA %s UTC", propagation.timestamp);
+  // Time of the data as "MM-DD HH:MM" in UTC (the feed gives YYYY-MM-DDTHH:MM:SS)
+  const char *stamp = propagation.timestamp;
+  if(strlen(stamp) >= 16 && stamp[4] == '-' && stamp[10] == 'T') snprintf(text, sizeof(text), "%.5s %.5sZ", stamp + 5, stamp + 11);
+  else snprintf(text, sizeof(text), "%.12s", stamp);
   spr.drawString(text, 2, DISPLAY_HEIGHT - 1, FONT_SMALL);
   spr.setTextDatum(BR_DATUM);
   spr.drawString("Press: refresh  Click: close", DISPLAY_WIDTH - 2, DISPLAY_HEIGHT - 1, FONT_SMALL);

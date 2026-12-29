@@ -103,8 +103,9 @@ bool weatherLine(char *text, size_t size)
 {
   if(!weatherOn || !weather.valid) return(false);
   if(!isnan(weather.tmax) && !isnan(weather.tmin))
-    snprintf(text, size, "%.0f\xB0 %s   H %.0f\xB0  L %.0f\xB0", weather.temp, weatherDescription(weather.code), weather.tmax, weather.tmin);
+    // The screen font has no degree sign
+    snprintf(text, size, "%.0f C  %s   High %.0f  Low %.0f", weather.temp, weatherDescription(weather.code), weather.tmax, weather.tmin);
   else
-    snprintf(text, size, "%.0f\xB0 %s", weather.temp, weatherDescription(weather.code));
+    snprintf(text, size, "%.0f C  %s", weather.temp, weatherDescription(weather.code));
   return(true);
 }

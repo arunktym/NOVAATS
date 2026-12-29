@@ -45,12 +45,15 @@ int onAirCollect()
     entries[count].name[sizeof(entries[count].name) - 1] = 0;
     count++;
     freq = s->freq + 1;
-    // Skip to the next frequency: eibiNext would otherwise return the same entry
+    // Collect the other stations on the same frequency. eibiNext returns a shared
+    // buffer, so remember this frequency before calling it again, and search from
+    // the entry after the one just taken.
+    const uint16_t sameFreq = s->freq;
     while(count < ONAIR_MAX)
     {
-      size_t probe = offset;
-      const StationSchedule *t = eibiNext(s->freq - 1, hour, minute, &probe);
-      if(!t || t->freq != s->freq || probe <= offset) break;
+      size_t probe = offset + sizeof(StationSchedule);
+      const StationSchedule *t = eibiNext(sameFreq - 1, hour, minute, &probe);
+      if(!t || t->freq != sameFreq) break;
       offset = probe;
       entries[count].freq = t->freq;
       strncpy(entries[count].name, t->name, sizeof(entries[count].name) - 1);

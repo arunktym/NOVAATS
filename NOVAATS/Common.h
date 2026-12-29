@@ -24,7 +24,7 @@ static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px
 #define AUTHORS_LINE1  "NOVAATS by Pentapod Pvt Limited"
 
 #define VER_APP        251  // Upstream firmware version this build is based on
-#define VER_NOVAATS      2  // NOVAATS edition release number
+#define VER_NOVAATS      3  // NOVAATS edition release number
 
 // Optional first-boot defaults for a personal build. Create NOVAATS/novaats_local.h
 // (ignored by git) with lines such as:

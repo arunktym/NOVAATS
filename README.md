@@ -163,7 +163,7 @@ Coming from the original firmware or from another firmware, hold the encoder whi
 switching the radio on to reset the preferences. The region setup screen then appears.
 
 Once NOVAATS is installed, later releases can be installed over Wi-Fi from
-Settings → Update FW, or over USB by writing only `NOVAATS.ino.bin` at `0x10000`, which keeps
+Settings → Update FW, or over USB by writing `boot_app0.bin` at `0xe000` and `NOVAATS.ino.bin` at `0x10000`, which keeps
 your settings and memory. Full instructions, including a browser method that needs no
 installed software, are in [docs/source/flash.md](docs/source/flash.md).
 
