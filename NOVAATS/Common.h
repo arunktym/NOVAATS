@@ -2,6 +2,7 @@
 #define COMMON_H
 
 #include <stdint.h>
+#include <atomic>
 #include "Display.h"
 #include <SI4735-fixed.h>
 
@@ -22,7 +23,7 @@ static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px
 #define MANUAL_URL     "https://github.com/arunktym/NOVAATS#readme"
 #define AUTHORS_LINE1  "NOVAATS by Pentapod Pvt Limited"
 
-#define VER_APP        245  // Upstream firmware version this build is based on
+#define VER_APP        251  // Upstream firmware version this build is based on
 #define VER_NOVAATS      1  // NOVAATS edition release number
 
 // Optional first-boot defaults for a personal build. Create NOVAATS/novaats_local.h
@@ -91,8 +92,9 @@ static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px
 #define RESET_PIN     16            // GPIO16   SI4732/5 Reset
 #define ESP32_I2C_SCL  8            // GPIO8    SI4732/5 Clock
 #define ESP32_I2C_SDA 18            // GPIO18   SI4732/5 Data
-#define AUDIO_MUTE    17            // GPIO17   Hardware L/R mute, controlled by firmware (1 = Mute)
-#define PIN_AMP_EN    -1            // T-Embed shield has no separate amp enable pin
+#define AUDIO_MUTE    -1            // No separate audio clamp
+#define PIN_AMP_EN    17            // GPIO17   Amplifier control (0 = Enable)
+#define AMP_ENABLE_LEVEL LOW
 
 // Display PINs
 #define PIN_LCD_BL    15            // GPIO15   LCD backlight (PWM brightness control)
@@ -112,6 +114,7 @@ static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px
 #define ESP32_I2C_SDA 18            // GPIO18   SI4732/5 Data
 #define AUDIO_MUTE     3            // GPIO3    Hardware L/R mute, controlled by firmware (1 = Mute)
 #define PIN_AMP_EN    10            // GPIO10   Hardware Audio Amplifer enable (1 = Enable)
+#define AMP_ENABLE_LEVEL HIGH
 
 // Display PINs
 #define PIN_LCD_BL    38            // GPIO38   LCD backlight (PWM brightness control)
@@ -142,16 +145,22 @@ static constexpr const lgfx::IFont* FONT_DIGITS  = &lgfx::fonts::Font7;  // 48px
 // Bluetooth modes
 #define BLE_OFF        0 // Bluetooth is disabled
 #define BLE_ADHOC      1 // Ad hoc BLE serial protocol
-#define BLE_HID        2 // BLE HID central
-#define BLE_UNPAIR_ALL 3 // Clear all BLE bonds, then disable Bluetooth
+#define BLE_KENWOOD    2 // Kenwood CAT over BLE serial
+#define BLE_FMDX       3 // FM-DX protocol over BLE serial
+#define BLE_HID        4 // BLE HID central
+#define BLE_UNPAIR_ALL 5 // Clear all BLE bonds, then disable Bluetooth
 
 // USB modes
 #define USB_OFF        0 // USB is disabled
 #define USB_ADHOC      1 // Ad hoc serial protocol
+#define USB_KENWOOD    2 // Kenwood CAT protocol
+#define USB_FMDX       3 // FM-DX protocol
 
 // TCP modes
 #define TCP_OFF        0 // TCP control is disabled
 #define TCP_ADHOC      1 // Ad hoc protocol over TCP
+#define TCP_KENWOOD    2 // Kenwood CAT over TCP
+#define TCP_FMDX       3 // FM-DX protocol over TCP
 
 //
 // Data Types
@@ -161,7 +170,8 @@ typedef struct
 {
   const char *bandName;   // Band description
   uint8_t bandType;       // Band type (FM, MW, or SW)
-  uint8_t bandMode;       // Band mode (FM, AM, LSB, or USB)
+  uint8_t bandMode;       // Current mode (FM, AM, LSB, or USB)
+  uint8_t defaultMode;    // Factory mode; not overwritten by preferences
   uint32_t minimumFreq;   // Minimum frequency of the band in Hz
   uint32_t maximumFreq;   // Maximum frequency of the band in Hz
   uint32_t currentFreq;   // Default or current frequency in Hz
@@ -223,7 +233,6 @@ extern uint16_t currentSleep;
 extern uint8_t sleepModeIdx;
 extern uint8_t clockModeIdx;
 extern bool simpleMenu;
-extern bool tuneAccel;
 extern bool displayInvert;
 extern bool battPercent;
 extern uint8_t seekSensIdx;
@@ -241,6 +250,8 @@ extern bool lowBattShutdown;
 extern bool zoomMenu;
 extern int8_t scrollDirection;
 extern bool encoderHalfStep;
+extern bool dialVolume;
+extern bool encoderAcceleration;
 extern uint8_t utcOffsetIdx;
 extern uint8_t uiLayoutIdx;
 
@@ -260,6 +271,7 @@ extern uint8_t wifiModeIdx;
 extern uint8_t FmRegionIdx;
 extern uint8_t fmStereoIdx;
 extern bool audioClamp;
+extern bool autoAntennaCapacitor;
 extern uint8_t dspPatchesIdx;
 
 extern int8_t agcIdx;
@@ -276,16 +288,28 @@ void setEncoderHalfStep(bool enabled);
 uint16_t getReceiverFrequency(uint32_t freq);
 int getCurrentBFO();
 bool updateFrequency(int64_t newFreq, bool wrap = true);
-bool doSeek(int16_t enc);
+bool doSeek(int16_t enc, int16_t enca);
+// FM/AM hardware seek; return whether the display needs updating.
+bool seekStation(bool up);
 bool clickFreq(bool shortPress);
 uint8_t doAbout(int16_t enc);
 bool consumeAbortPending();
 
-// Battery.c
-float batteryMonitor();
+// Battery.cpp
+constexpr float DEFAULT_BATTERY_FACTOR = 1.702f; // Millivolts per ADC count
+extern float batteryFactor;
+float batteryMonitor(float factor = batteryFactor);
+float batteryCalibrationFactor(float measuredVolts);
 bool drawBattery(int x, int y);
 
 // Scan.c (frequencies and steps in Hz)
+using ScanSample = bool (*)(uint32_t freq, uint8_t rssi, uint8_t snr, void *context);
+// Synchronous sweep within the current band/mode/bandwidth. Callback receives
+// actual tuned Hz and native RSSI/SNR; it must not retune or change radio settings.
+// Return false from the callback to stop the sweep.
+// Caller owns muting, BFO setup, seekStop reset and tuning restoration.
+// False means invalid range, cancellation or tune failure.
+bool scanSweep(uint32_t from, uint32_t to, uint32_t step, ScanSample sample, void *context);
 void scanRun(uint32_t centerFreq, uint32_t step);
 float scanGetRSSI(uint32_t freq);
 float scanGetSNR(uint32_t freq);
@@ -300,9 +324,34 @@ void clearStationInfo();
 bool checkRds();
 bool identifyFrequency(uint32_t freq, bool periodic = false);
 
+// Wi-Fi and Bluetooth LE TX power settings
+constexpr int8_t WIFI_POWER_DEFAULT_DBM = 17; // 16.5 dBm, displayed as 17 dBm
+constexpr int8_t BLE_POWER_DEFAULT_DBM = 0;   // Whole dBm
+struct BlePowerOption
+{
+  int8_t dbm;
+  int8_t level; // SDK enum
+};
+
+extern const int8_t wifiPowerOptions[]; // Integer dBm labels
+extern const size_t wifiPowerCount;
+extern const BlePowerOption blePowerOptions[];
+extern const size_t blePowerCount;
+extern std::atomic<int8_t> wifiPowerDbm;
+extern int8_t blePowerDbm;
+
+bool wifiPowerValid(int power);
+bool blePowerValid(int power);
+bool wifiApplyPower();
+void bleApplyPower();
+
 // Network.cpp
 int8_t getWiFiStatus();
 char *getWiFiIPAddress();
+static constexpr size_t RECEIVER_NAME_MAX = 16;
+extern String receiverName;
+String receiverHostname(String name);
+bool receiverNameValid(const String &name);
 void netInit(uint8_t netMode);
 void netStop();
 bool ntpIsAvailable();

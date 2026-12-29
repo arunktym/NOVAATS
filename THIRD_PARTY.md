@@ -16,10 +16,10 @@ redistributing NOVAATS, but these notices must travel with it.
 | Library | Version | Licence |
 |---------|---------|---------|
 | [PU2CLR SI4735](https://github.com/pu2clr/SI4735) | 2.1.8 | MIT |
-| [LovyanGFX](https://github.com/lovyan03/LovyanGFX) | 1.2.33 | FreeBSD (BSD-2-Clause); includes Adafruit GFX-derived code under BSD |
-| [Async TCP](https://github.com/ESP32Async/AsyncTCP) | 3.5.0 | LGPL-3.0 |
+| [LovyanGFX](https://github.com/lovyan03/LovyanGFX) | 1.3.0 | FreeBSD (BSD-2-Clause); includes Adafruit GFX-derived code under BSD |
+| [Async TCP](https://github.com/ESP32Async/AsyncTCP) | 3.6.1 | LGPL-3.0 |
 | [ESP Async WebServer](https://github.com/ESP32Async/ESPAsyncWebServer) | 3.12.1 | LGPL-3.0 |
-| [Arduino core for ESP32](https://github.com/espressif/arduino-esp32) | 3.3.12 | LGPL-2.1 (core), Apache-2.0 (ESP-IDF components and BLE) |
+| [Arduino core for ESP32](https://github.com/espressif/arduino-esp32) | 3.3.13 | LGPL-2.1 (core), Apache-2.0 (ESP-IDF components and BLE) |
 | Espressif ESP-IDF, mbedTLS, FreeRTOS | bundled with the core | Apache-2.0 / MIT |
 
 The two LGPL libraries are linked statically, as in the upstream firmware. The LGPL is

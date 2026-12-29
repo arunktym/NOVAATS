@@ -6,6 +6,15 @@
 #include "Utils.h"
 #include "Draw.h"
 
+// The seek consumes a cancel request, so remember it to end the whole scan too
+static bool scanAborted = false;
+
+static bool scanAbort()
+{
+  if(consumeAbortPending()) scanAborted = true;
+  return(scanAborted);
+}
+
 // Declared in the main sketch
 bool consumeAbortPending();
 void showFrequencySeek(uint16_t freq);
@@ -49,14 +58,15 @@ int autoStoreRun()
   uint32_t lastFreq = currentFrequency;
   clearStationInfo();
   rssi = snr = 0;
-  seekStop = false;
+  seekStop = scanAborted = false;
 
   // One pass through the band: stop once the seek wraps around
   for(int guard=0 ; guard<200 && slot>=0 ; guard++)
   {
-    if(consumeAbortPending()) break;
+    if(scanAbort()) break;
 
-    rx.seekStationProgress(showFrequencySeek, consumeAbortPending, 1);
+    rx.seekStationProgress(showFrequencySeek, scanAbort, 1);
+    if(scanAborted) break;
     uint32_t freq = freqToHz(rx.getFrequency(), currentMode);
 
     // Wrapped around or stuck: done
@@ -112,12 +122,13 @@ int etmScan()
   uint32_t lastFreq = currentFrequency;
   clearStationInfo();
   rssi = snr = 0;
-  seekStop = false;
+  seekStop = scanAborted = false;
 
   for(int guard=0 ; guard<ETM_MAX ; guard++)
   {
-    if(consumeAbortPending()) break;
-    rx.seekStationProgress(showFrequencySeek, consumeAbortPending, 1);
+    if(scanAbort()) break;
+    rx.seekStationProgress(showFrequencySeek, scanAbort, 1);
+    if(scanAborted) break;
     uint32_t freq = freqToHz(rx.getFrequency(), currentMode);
     if(freq<=lastFreq) break;
     lastFreq = freq;

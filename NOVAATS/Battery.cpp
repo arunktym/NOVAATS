@@ -6,7 +6,6 @@
 #define VBAT_MON  4                 // GPIO04 -- Battery Monitor PIN
 
 #define BATT_ADC_READS          10  // ADC reads for average calculation (Maximum value = 16 to avoid rollover in average calculation)
-#define BATT_ADC_FACTOR      1.702  // ADC correction factor used for the battery monitor
 #define BATT_SOC_LEVEL1      3.680  // Battery SOC voltage for 25%
 #define BATT_SOC_LEVEL2      3.780  // Battery SOC voltage for 50%
 #define BATT_SOC_LEVEL3      3.880  // Battery SOC voltage for 75%
@@ -16,51 +15,25 @@
 // hysteresis (Default = Illegal state)
 static uint8_t batteryState = 255;
 
-// Current battery voltage
-static float batteryVolts = 4.0;
+float batteryFactor = DEFAULT_BATTERY_FACTOR;
 
-//
-// Measure and return battery voltage
-//
-float batteryMonitor()
+static float batteryReadADC()
 {
-  int i, j;
+  int sum = 0;
+  for(int i=0 ; i<BATT_ADC_READS ; i++) sum += analogRead(VBAT_MON);
+  return (float)sum / BATT_ADC_READS;
+}
 
-  // Read ADC multiple times
-  for(i=j=0 ; i<BATT_ADC_READS ; i++) j += analogRead(VBAT_MON);
+float batteryMonitor(float factor)
+{
+  return batteryReadADC() * factor / 1000;
+}
 
-  // Calculate average voltage with correction factor
-  batteryVolts = ((float)j / BATT_ADC_READS) * BATT_ADC_FACTOR / 1000;
-
-  // State machine
-  // SOC (%)      batteryState
-  //  0 to 25           0
-  // 25 to 50           1
-  // 50 to 75           2
-  // 75 to 100          3
-  switch(batteryState)
-  {
-    case 0:
-      if      (batteryVolts > (BATT_SOC_LEVEL1 + BATT_SOC_HYST_2)) batteryState = 1;   // State 0 > 1
-      break;
-    case 1:
-      if      (batteryVolts > (BATT_SOC_LEVEL2 + BATT_SOC_HYST_2)) batteryState = 2;   // State 1 > 2
-      else if (batteryVolts < (BATT_SOC_LEVEL1 - BATT_SOC_HYST_2)) batteryState = 0;   // State 1 > 0
-      break;
-    case 2:
-      if      (batteryVolts > (BATT_SOC_LEVEL3 + BATT_SOC_HYST_2)) batteryState = 3;   // State 2 > 3
-      else if (batteryVolts < (BATT_SOC_LEVEL2 - BATT_SOC_HYST_2)) batteryState = 1;   // State 2 > 1
-      break;
-    case 3:
-      if      (batteryVolts < (BATT_SOC_LEVEL3 - BATT_SOC_HYST_2)) batteryState = 2;   // State 3 > 2
-      break;
-    default:
-      if      (batteryState > 3) batteryState = 0;                                // State (Illegal) > 0
-      break;
-  }
-
-  // Return current voltage
-  return(batteryVolts);
+float batteryCalibrationFactor(float measuredVolts)
+{
+  float adc = batteryReadADC();
+  if(adc <= 0 || adc >= 4095) return 0;
+  return measuredVolts * 1000 / adc;
 }
 
 //
@@ -94,15 +67,41 @@ void batteryTick()
 }
 
 //
-// Show last measured battery voltage and status at given screen
-// coordinates. Return true if voltage was drawn.
+// Show battery voltage and status at the given screen coordinates.
+// Return true if voltage was drawn.
 //
 bool drawBattery(int x, int y)
 {
   if(sleepOn()) return false;
 
-  // Measure battery voltage and status
-  batteryMonitor();
+  float batteryVolts = batteryMonitor();
+
+  // State machine
+  // SOC (%)      batteryState
+  //  0 to 25           0
+  // 25 to 50           1
+  // 50 to 75           2
+  // 75 to 100          3
+  switch(batteryState)
+  {
+    case 0:
+      if      (batteryVolts > (BATT_SOC_LEVEL1 + BATT_SOC_HYST_2)) batteryState = 1;   // State 0 > 1
+      break;
+    case 1:
+      if      (batteryVolts > (BATT_SOC_LEVEL2 + BATT_SOC_HYST_2)) batteryState = 2;   // State 1 > 2
+      else if (batteryVolts < (BATT_SOC_LEVEL1 - BATT_SOC_HYST_2)) batteryState = 0;   // State 1 > 0
+      break;
+    case 2:
+      if      (batteryVolts > (BATT_SOC_LEVEL3 + BATT_SOC_HYST_2)) batteryState = 3;   // State 2 > 3
+      else if (batteryVolts < (BATT_SOC_LEVEL2 - BATT_SOC_HYST_2)) batteryState = 1;   // State 2 > 1
+      break;
+    case 3:
+      if      (batteryVolts < (BATT_SOC_LEVEL3 - BATT_SOC_HYST_2)) batteryState = 2;   // State 3 > 2
+      break;
+    default:
+      if      (batteryState > 3) batteryState = 0;                                // State (Illegal) > 0
+      break;
+  }
 
   // Set display information
   spr.drawRoundRect(x, y + 1, 28, 14, 3, TH.batt_border);
@@ -149,10 +148,10 @@ bool drawBattery(int x, int y)
       // Rough Li-ion discharge curve: 3.30 V empty, 4.15 V full
       int pct = (int)((batteryVolts - 3.30) / (4.15 - 3.30) * 100.0 + 0.5);
       pct = pct < 0? 0 : pct > 100? 100 : pct;
-      sprintf(voltage, "%d%%", pct);
+      snprintf(voltage, sizeof(voltage), "%d%%", pct);
     }
     else
-      sprintf(voltage, "%.02fV", batteryVolts);
+      snprintf(voltage, sizeof(voltage), "%.02fV", batteryVolts);
 
     // Battery bar color and width
     switch(batteryState)

@@ -89,7 +89,6 @@ void monitorRun()
   step = max(step - step % unit, unit);
 
   muteOn(MUTE_TEMP, true, !audioClamp);
-  rx.setMaxDelaySetFrequency(currentMode == FM? 30 : 40);
   seekStop = false;
   int sweeps = 0;
   bool abort = false;
@@ -104,14 +103,7 @@ void monitorRun()
     {
       uint32_t freq = band->minimumFreq + (uint32_t)c * step;
       if(freq > band->maximumFreq) break;
-      rx.setFrequency(freqFromHz(freq, currentMode));
-      // Wait for the tuner, briefly
-      for(int w=0 ; w<10 ; w++)
-      {
-        rx.getStatus(0, 0);
-        if(rx.getTuneCompleteTriggered()) break;
-        delay(2);
-      }
+      rx.setFrequencyConfirmed(freqFromHz(freq, currentMode));
       rx.getCurrentReceivedSignalQuality();
       uint8_t v = rx.getCurrentRSSI();
       waterfall[c] = v;
@@ -124,7 +116,6 @@ void monitorRun()
   }
 
   // Restore
-  rx.setMaxDelaySetFrequency(currentMode == FM? 60 : 80);
   updateFrequency(startFreq, false);
   clearStationInfo();
   identifyFrequency(currentFrequency);

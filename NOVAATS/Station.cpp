@@ -5,6 +5,7 @@
 #include "Memories.h"
 #include "EIBI.h"
 #include <time.h>
+#include "Remote.h"
 
 // CB frequency range in Hz
 #define MIN_CB_FREQUENCY 26060000
@@ -303,16 +304,18 @@ bool rdsAfTick()
     if(seenPi == pi) { bestRssi = r; bestFreq = freq; }
   }
 
-  if(bestFreq)
+  if(bestFreq && updateFrequency(bestFreq, false))
   {
-    updateFrequency(bestFreq, false);
     afWeakSince = 0;
     char text[32];
     snprintf(text, sizeof(text), "AF -> %.1f MHz", bestFreq / 1000000.0);
     statusShow("Weak signal", text, 3000);
   }
   else
-    rx.setFrequency(freqFromHz(home, FM));
+  {
+    bestFreq = 0;
+    rx.setFrequencyConfirmed(freqFromHz(home, FM));
+  }
   muteOn(MUTE_TEMP, false);
   return(bestFreq != 0);
 }
@@ -334,6 +337,8 @@ bool checkRds()
     if(!count) break;
 
     rdsAfCollect();
+    remotePublishRds(rx.getRdsRawGroup());
+
     needRedraw |= (mode & RDS_PS) && showStationName(rx.getRdsStationName());
     needRedraw |= (mode & RDS_RT) && showRadioText(rx.getRdsVersionCode()? rx.getRdsText2B() : rx.getRdsText2A());
     needRedraw |= (mode & RDS_PI) && showRdsPiCode(rx.getRdsPI());

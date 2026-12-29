@@ -52,8 +52,9 @@ static bool sunCalc(double lat, double lon, int dayOfYear, int year, int *riseMi
   double set  = 720 - 4 * (lon - ha) - eqtime;
   while(rise < 0) rise += 1440; while(rise >= 1440) rise -= 1440;
   while(set < 0) set += 1440;   while(set >= 1440) set -= 1440;
-  if(riseMin) *riseMin = (int)(rise + 0.5);
-  if(setMin) *setMin = (int)(set + 0.5);
+  // Rounding can reach 24:00; wrap it to 00:00
+  if(riseMin) *riseMin = (int)(rise + 0.5) % 1440;
+  if(setMin) *setMin = (int)(set + 0.5) % 1440;
   return(true);
 }
 

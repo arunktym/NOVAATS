@@ -28,6 +28,11 @@ clock for where you live. Choose **World** to keep the original wide-open behavi
 | **Auto Store** | Menu → Auto Store seeks through the current FM or AM band once and stores every station found into free memory slots. |
 | **ETM** | Menu → ETM scans the band into a temporary list; the knob then steps straight from station to station. |
 | **On Air** | Menu → On Air lists the shortwave stations broadcasting right now on the current band (from the EiBi schedule). Click to tune. |
+| **Discover** | Menu → Discover plays every station on air on the current shortwave band for ten seconds each. Click to stay. |
+| **HF conditions** | Menu → HF Cond. rates each shortwave band for day and night from NOAA space weather data. |
+| **Grey line map** | Menu → Grey Line shows day and night around the world, with your location marked. |
+| **Station alarms** | Press on an On Air entry to follow it. The radio tells you when it comes on air, or tunes to it with Settings → Follow Mode. |
+| **Listening history** | The radio learns at which hours each stored station is received best. |
 | **Band monitor** | Menu → Monitor sweeps the whole band again and again and draws a waterfall of signal strength over time, with a max-hold graph. |
 | **Seek sensitivity** | Settings → Seek Sens. (Low, Normal, High) tunes how strong a station must be for Seek, Auto Store and ETM to stop. |
 | **Named HF frequencies** | Australian Bureau of Meteorology HF voice and weather fax outlets (VMC Charleville, VMW Wiluna), the WWV/WWVH time signals and the International Beacon Project frequencies, where the beacon transmitting right now is named. |
@@ -55,6 +60,7 @@ clock for where you live. Choose **World** to keep the original wide-open behavi
 | **Ten new themes** | Amber, Matrix, Nord, Solarized, Paper, Outback, Reef, Contrast, Midnight and Sunset. |
 | **Display options** | Invert colours, tuning acceleration on/off, battery as volts or percent, night brightness, zoomed menu on by default. |
 | **Web QR code** | When Wi-Fi is connected, the About screen's QR code opens the radio's web interface. |
+| **Weather** | Settings → Weather adds the current weather and today's range to the clock screen. |
 
 **Remote**
 
@@ -62,6 +68,8 @@ clock for where you live. Choose **World** to keep the original wide-open behavi
 |---------|--------------|
 | **Web remote** | The web interface gains a Remote page with tuning, band, volume, mode, step, bandwidth and knob buttons, direct frequency entry and live status. |
 | **Region on the web** | The Config page can set the region and the locator. |
+| **Computer control** | Kenwood TS-2000 CAT (flrig, fldigi) and FM-DX (XDR-GTK) over USB, Wi-Fi or Bluetooth, besides the ad hoc protocol. |
+| **Receiver name** | The Config page sets the Wi-Fi, Bluetooth and `.local` name of the radio. |
 
 Everything else, including Wi-Fi OTA updates, the web interface, Bluetooth remotes, EiBi
 shortwave schedules, DSP patches, memories and the two UI layouts, works exactly as in

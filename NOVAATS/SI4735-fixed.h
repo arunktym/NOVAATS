@@ -1,5 +1,8 @@
 #include <SI4735.h>
 
+#define TUNE_TIMEOUT_MS 300 // Maximum wait for tune completion.
+#define TUNE_POLL_INTERVAL_MS 10 // Interval between tune/seek completion checks.
+
 class SI4735_fixed: public SI4735
 {
   private:
@@ -64,6 +67,47 @@ class SI4735_fixed: public SI4735
       *af1 = currentRdsStatus.resp.BLOCKCH;
       *af2 = currentRdsStatus.resp.BLOCKCL;
       return(true);
+    }
+
+    bool pollTuneStatus(bool cancel = false)
+    {
+      bool complete = !cancel && (getInterruptStatus().raw & 0x01);
+      getStatus(complete || cancel, cancel);
+      currentWorkFrequency = (uint16_t(currentStatus.resp.READFREQH) << 8) | currentStatus.resp.READFREQL;
+      return complete;
+    }
+
+    // CTS acknowledges the command; STC marks completion. The deadline bounds
+    // the STC wait, not the library's internal CTS/error loops.
+    bool setFrequencyConfirmed(uint16_t freq)
+    {
+      // Keep the library's 30 ms delay; early GET_INT_STATUS can disrupt
+      // automatic antenna capacitor tuning.
+      setFrequency(freq);
+      return waitFrequencyConfirmed(freq);
+    }
+
+    bool waitFrequencyConfirmed(uint16_t freq)
+    {
+      uint32_t started = millis();
+      do
+      {
+        if(pollTuneStatus()) return currentWorkFrequency == freq;
+        delay(TUNE_POLL_INTERVAL_MS);
+      } while(millis() - started < TUNE_TIMEOUT_MS);
+      return false;
+    }
+
+    // AM/SSB only. Update cached command bytes without tuning or I2C traffic.
+    // Returns true if a new tune is needed to apply the changed setting.
+    bool configureAntennaCapacitor(bool automatic)
+    {
+      uint8_t value = automatic ? 0 : 1;
+      bool changed = currentFrequencyParams.arg.ANTCAPH != 0 ||
+                     currentFrequencyParams.arg.ANTCAPL != value;
+      currentFrequencyParams.arg.ANTCAPH = 0;
+      currentFrequencyParams.arg.ANTCAPL = value;
+      return changed;
     }
 
     void RdsInit(void)
@@ -131,15 +175,16 @@ class SI4735_fixed: public SI4735
 
     // AM patch loading without SSB-specific properties. A null content
     // pointer restores stock AM when setAM() would otherwise skip power-up.
-    void loadAMPatch(const uint8_t *content, uint16_t size)
+    bool loadAMPatch(const uint8_t *content, size_t size)
     {
       if(content)
       {
+        if(!size || size % 8) return false;
         queryLibraryId();
         setPowerUp(ctsIntEnable, 0, 1, currentClockType, AM_CURRENT_MODE, currentAudioMode);
         radioPowerUp();
         delay(50);
-        downloadPatch(content, size);
+        if(!transferPatch(content, size)) return false;
         delay(25);
       }
       else
@@ -153,7 +198,12 @@ class SI4735_fixed: public SI4735
       currentSsbStatus = 0;
       currentFrequencyParams.arg.USBLSB = 0;
       lastMode = AM_CURRENT_MODE;
+      return true;
     }
+
+    // Borrow the four big-endian blocks and packed error byte from the last FIFO read.
+    // Valid until the next getRdsStatus() call.
+    const uint8_t *getRdsRawGroup() const { return currentRdsStatus.raw + 4; }
 
     // Fixing SI4735::getRdsPI() bug where it only returns BLOCKAL
     uint16_t getRdsPI(void)
@@ -271,63 +321,116 @@ class SI4735_fixed: public SI4735
       return(true);
     }
 
-  void seekStationProgress(void (*showFunc)(uint16_t f), bool (*stopSeeking)(), uint8_t up_down)
+  // PU2CLR 2.1.8 chooses AM seek capacitance from the starting frequency.
+  // Preserve the configured tuning capacitor instead; keep FM unchanged.
+  void seekStation(uint8_t up_down, uint8_t wrap)
   {
-    si47x_frequency freq;
-    long elapsed_seek = millis();
-
-    // seek command does not work for SSB
-    if (lastMode == SSB_CURRENT_MODE)
-      return;
-
-    seekStation(up_down, 0);
-    do
+    if(currentTune != AM_TUNE_FREQ)
     {
-      delay(maxDelaySetFrequency);
-      getStatus(0, 0);
-      delay(maxDelaySetFrequency);
-      freq.raw.FREQH = currentStatus.resp.READFREQH;
-      freq.raw.FREQL = currentStatus.resp.READFREQL;
-      currentWorkFrequency = freq.value;
-      if (showFunc != NULL)
-        showFunc(freq.value);
-      if (stopSeeking != NULL)
-        if (stopSeeking())
-          return;
+      SI4735::seekStation(up_down, wrap);
+      return;
+    }
 
-    } while (!currentStatus.resp.VALID && !currentStatus.resp.BLTF && (millis() - elapsed_seek) < maxSeekTime);
+    si47x_seek seek = {};
+    seek.arg.SEEKUP = up_down;
+    seek.arg.WRAP = wrap;
+
+    waitToSend();
+    Wire.beginTransmission(deviceAddress);
+    Wire.write(AM_SEEK_START);
+    Wire.write(seek.raw);
+    Wire.write(uint8_t(0)); // Reserved ARG2
+    Wire.write(uint8_t(0)); // Reserved ARG3
+    Wire.write(currentFrequencyParams.arg.ANTCAPH);
+    Wire.write(currentFrequencyParams.arg.ANTCAPL);
+    Wire.endTransmission();
+    delay(MAX_DELAY_AFTER_SET_FREQUENCY << 2);
   }
 
-#if 0
-    // Speeding up SI4735::downloadPatch() function
-    bool downloadPatch(const uint8_t *ssb_patch_content, const uint16_t ssb_patch_content_size)
+  void seekStationProgress(void (*showFunc)(uint16_t f), bool (*stopSeeking)(), uint8_t up_down)
+  {
+    if(currentSsbStatus) return;
+    uint32_t started = millis();
+    seekStation(up_down, 0);
+
+    uint16_t previousFreq = UINT16_MAX;
+    for(;;)
     {
-      for(uint16_t offset=0 ; offset<ssb_patch_content_size ; offset+=8)
+      bool cancel = (stopSeeking && stopSeeking()) || (uint32_t)(millis() - started) >= maxSeekTime;
+      bool complete = pollTuneStatus(cancel);
+      if(showFunc && (currentWorkFrequency != previousFreq || complete || cancel))
+        showFunc(currentWorkFrequency);
+      previousFreq = currentWorkFrequency;
+      if(complete || cancel) return;
+      delay(TUNE_POLL_INTERVAL_MS);
+    }
+  }
+
+    // The first byte of every response is STATUS. Use the buffer only on success.
+    bool readReadyResponse(uint8_t *response, size_t length)
+    {
+      if(!response || !length) return false;
+      uint32_t started = millis();
+      do
       {
-        Wire.beginTransmission(deviceAddress);
+        if(Wire.requestFrom(deviceAddress, length) != length) return false;
+        for(size_t i = 0; i < length; i++) response[i] = Wire.read();
+        if(response[0] & 0x80) return !(response[0] & 0x40); // CTS, ERR
+      } while(millis() - started < 20);
+      return false;
+    }
 
-        for(uint16_t i=0 ; i<8 ; i++)
-          Wire.write(pgm_read_byte_near(ssb_patch_content + (i + offset)));
+    bool waitForCTS()
+    {
+      uint8_t status;
+      return readReadyResponse(&status, 1);
+    }
 
-        Wire.endTransmission();
-        waitToSend();
-      }
+    bool loadSSBPatch(const uint8_t *content, size_t size, uint8_t bandwidth)
+    {
+      if(!content || !size || size % 8) return false;
+      queryLibraryId();
+      patchPowerUp();
+      delay(50);
 
-      delayMicroseconds(250);
+      if(!transferPatch(content, size)) return false;
+
+      // AUDIOBW - SSB audio bandwidth in kHz (0=1.2 default, 1=2.2, 2=3, 3=4, 4=0.5, 5=1).
+      // SBCUTFLT - sideband cutoff filter for the band-pass and low-pass filters (0 or 1).
+      // AVC_DIVIDER - 0 for SSB mode, 3 for SYNC mode.
+      // AVCEN - automatic volume control (0=disabled, 1=enabled by default).
+      // SMUTESEL - soft mute based on RSSI or SNR (0 or 1).
+      // DSP_AFCDIS - 0 for SYNC mode with AFC enabled, 1 for SSB mode with AFC disabled.
+      setSSBConfig(bandwidth, 1, 0, 0, 0, 1);
+      delay(25);
       return true;
     }
 
-    // Using the new downloadPatch() function here
-    void loadPatch(const uint8_t *ssb_patch_content, const uint16_t ssb_patch_content_size, uint8_t ssb_audiobw)
+  private:
+    bool transferPatch(const uint8_t *content, size_t size)
     {
-      queryLibraryId();                                                                                                       patchPowerUp();
-      delay(50);                                                                                                              downloadPatch(ssb_patch_content, ssb_patch_content_size);                                                               // Parameters                                                                                                           // AUDIOBW - SSB Audio bandwidth; 0 = 1.2kHz (default); 1=2.2kHz; 2=3kHz; 3=4kHz; 4=500Hz; 5=1kHz;
-      // SBCUTFLT SSB - side band cutoff filter for band passand low pass filter ( 0 or 1)                                    // AVC_DIVIDER  - set 0 for SSB mode; set 3 for SYNC mode.
-      // AVCEN - SSB Automatic Volume Control (AVC) enable; 0=disable; 1=enable (default).
-      // SMUTESEL - SSB Soft-mute Based on RSSI or SNR (0 or 1).
-      // DSP_AFCDIS - DSP AFC Disable or enable; 0=SYNC MODE, AFC enable; 1=SSB MODE, AFC disable.
-      setSSBConfig(ssb_audiobw, 1, 0, 0, 0, 1);
-      delay(25);
+      const uint32_t cpuMHz = getCpuFrequencyMhz();
+      const uint32_t busHz = Wire.getClock();
+      if(!busHz || !setCpuFrequencyMhz(240)) return false;
+
+      bool loaded = Wire.setClock(1000000) && writePatchRecords(content, size);
+      bool busRestored = Wire.setClock(busHz);
+      bool cpuRestored = setCpuFrequencyMhz(cpuMHz);
+      return loaded && busRestored && cpuRestored;
     }
-#endif
+
+    bool writePatchRecords(const uint8_t *content, size_t size)
+    {
+      if(!waitForCTS()) return false;
+      for(size_t offset = 0; offset < size; offset += 8)
+      {
+        Wire.beginTransmission(deviceAddress);
+        size_t queued = Wire.write(content + offset, 8);
+        if(Wire.endTransmission() || queued != 8) return false;
+        // Let the patch command run before the first status read.
+        delayMicroseconds(30);
+        if(!waitForCTS()) return false;
+      }
+      return true;
+    }
 };
