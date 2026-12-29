@@ -71,14 +71,34 @@ clock for where you live. Choose **World** to keep the original wide-open behavi
 | **Computer control** | Kenwood TS-2000 CAT (flrig, fldigi) and FM-DX (XDR-GTK) over USB, Wi-Fi or Bluetooth, besides the ad hoc protocol. |
 | **Receiver name** | The Config page sets the Wi-Fi, Bluetooth and `.local` name of the radio. |
 
-Everything else, including Wi-Fi OTA updates, the web interface, Bluetooth remotes, EiBi
-shortwave schedules, DSP patches, memories and the two UI layouts, works exactly as in
-the original firmware. The [upstream user manual](https://esp32-si4732.github.io/ats-mini/manual.html)
-still applies, and the NOVAATS-specific additions are described in [docs/source/manual.md](docs/source/manual.md).
+Also included: Wi-Fi updates, the web interface, Bluetooth remotes, EiBi shortwave schedules,
+DSP patches, 99 memory slots in three banks and two screen layouts.
 
 **Not included:** CW, RTTY, SSTV and weather-fax decoding. The stock receiver has no audio path
 into the ESP32, so decoding would need the IO11 wiring mod. Settings → About → System reports
 whether an audio signal is present on IO11, which tells you if your board has it.
+
+## Documentation
+
+| Page | What it covers |
+|------|----------------|
+| [Getting started](docs/source/getting-started.md) | From a new radio to listening: variant, install, first start, everyday use |
+| [User manual](docs/source/manual.md) | Every screen, menu item and setting, the web interface, bands and regions |
+| [Flashing](docs/source/flash.md) | Installing and updating over USB or Wi-Fi |
+| [Troubleshooting](docs/source/troubleshooting.md) | Weak reception and interference, Wi-Fi, USB, resetting, saving your settings |
+| [Remote control](docs/source/remote.md) | Web remote, serial protocol, Kenwood CAT, FM-DX, Bluetooth |
+| [Backup and recovery](docs/source/recovery.md) | Saving the radio's flash and recovering a radio that will not start |
+| [Hardware](docs/source/hardware.md), [Mods](docs/source/mods.md), [Accessories](docs/source/accessories.md) | The board, its versions and what people add to it |
+| [Development](docs/source/development.md) | Building, testing and changing the firmware |
+| [Beginner guide](docs/tutorial/index.html) | A friendly step-by-step guide in short, simple language |
+
+The pages in `docs/source` build into a website with Sphinx: `uv run sphinx-build docs/source docs/build`.
+
+## First start
+
+A new or reset radio walks you through four steps: choose your **region**, choose your **city** (or Skip),
+choose **Simple or Full** menus, and read a four-page **tour**. The setup waits for you and does not time out.
+Everything it sets can be changed later in Settings.
 
 ## Regions
 
@@ -120,7 +140,7 @@ must show a non-zero PSRAM size; if it shows zero, flash the other variant.
 
 ## Flashing
 
-Download the release ZIP for your variant and flash it over USB with
+Download the release ZIP for your variant from the [releases page](https://github.com/arunktym/NOVAATS/releases) and flash it over USB with
 [esptool](https://docs.espressif.com/projects/esptool/):
 
 ```
@@ -137,7 +157,9 @@ Coming from the original firmware or from another firmware, hold the encoder whi
 switching the radio on to reset the preferences. The region setup screen then appears.
 
 Once NOVAATS is installed, later releases can be installed over Wi-Fi from
-Settings → Update FW.
+Settings → Update FW, or over USB by writing only `NOVAATS.ino.bin` at `0x10000`, which keeps
+your settings and memory. Full instructions, including a browser method that needs no
+installed software, are in [docs/source/flash.md](docs/source/flash.md).
 
 ## Personal builds
 
@@ -183,6 +205,16 @@ NOVAATS-specific sources in `NOVAATS/`:
 * `PageLog.h`, `PageRemote.h` – web Log and Remote pages
 * `Utils.cpp` – daylight-saving calculations (`dstActive`)
 * `Themes.cpp` – the ten additional colour themes
+
+## Tests
+
+`make -C NOVAATS test` builds and runs the unit tests for the remote-control parsers on your computer.
+See [Development](docs/source/development.md#testing) for the full list of checks.
+
+## Help
+
+Questions and bug reports go to the [issue tracker](https://github.com/arunktym/NOVAATS/issues). Please include the firmware
+version from Settings → About and your board version.
 
 ## Licence
 

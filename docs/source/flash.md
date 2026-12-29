@@ -9,13 +9,17 @@ Before proceeding, please check whether the receiver board has [BOOT & RESET but
 ## Firmware files
 
 ```{hint}
-The firmware releases are available on [GitHub](https://github.com/esp32-si4732/ats-mini/releases). You'll need either OSPI or QSPI variant depending on the ESP32-S3 PSRAM type, see the following table:
+The firmware releases are available on [GitHub](https://github.com/arunktym/NOVAATS/releases). You'll need either OSPI or QSPI variant depending on the ESP32-S3 PSRAM type, see the following table:
 
 ![](_static/esp32-psram-variants.png)
 
 With the right firmware variant you should see a non-zero PSRAM amount on the Settings->About system info screen. Also check out the following discussion: [OSPI vs QSPI: How can I see what I have?](https://github.com/esp32-si4732/ats-mini/discussions/174).
 
 The `lilygo-t-embed` variant only works on [LILYGO T-Embed SI4732](hardware.md#lilygo-t-embed-si4732) receiver. WARNING: flashing a different firmware can damage the receiver.
+```
+
+```{warning}
+Use the files from the NOVAATS releases page. Web flashers and archives published by other projects install other firmware.
 ```
 
 A firmware archive contains the following files:
@@ -36,6 +40,17 @@ So, you need to flash your receiver using **just one** of the following two ways
 - Only flash the last file (**6** - `merged`) using the **`0x0`** address. The receiver settings will be always reset.
 
 Do not omit `boot_app0.bin` when flashing separate files. For older release archives without this file, use the merged image instead.
+
+## Updating over USB without losing settings
+
+To update a receiver that already runs NOVAATS, write only the application file. The settings, memory slots and
+downloaded schedule are kept:
+
+```shell
+esptool --chip esp32s3 --port SERIAL_PORT write-flash 0x10000 NOVAATS.ino.bin
+```
+
+Use the file for the same variant that is already installed. If a release note says that a full flash is required, use one of the full methods below instead.
 
 ## Update over Wi-Fi
 

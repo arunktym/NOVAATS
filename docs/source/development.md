@@ -143,13 +143,41 @@ To preview the theme, paste it to the serial console with the <kbd>^</kbd> chara
 
 Once you are happy, add the resulting colors to `Theme.cpp`.
 
+## Testing
+
+Run these before sending a change or making a release.
+
+| Check | Command | What it covers |
+|---|---|---|
+| Unit tests | `make -C NOVAATS test` | The remote-control parsers (ad hoc, Kenwood CAT, FM-DX), built and run on your computer |
+| All three variants | `arduino-cli compile --profile esp32s3-ospi NOVAATS`, the same with `esp32s3-qspi`, and the LILYGO build from [Compile-time options](#compile-time-options) | That every variant compiles without warnings in the firmware sources |
+| Repository checks | `uv run prek run --all-files` | Whitespace, line endings, YAML and workflow files |
+| Documentation | `uv run sphinx-build --fail-on-warning --nitpicky docs/source docs/build` | Broken references and markup |
+| Changelog | `uv run towncrier build --draft --version Unreleased` | That the fragments in `changelog/` read well together |
+
+```{warning}
+Every build writes its files to `NOVAATS/build/esp32.esp32.esp32s3/`, whatever the variant. After building the QSPI or LILYGO variant,
+rebuild the variant you want before you flash, and check `build.options.json` in that folder. Flashing the LILYGO build to an ATS Mini,
+or the other way round, is not safe.
+```
+
+On the receiver, a change should at least be checked for: tuning, volume, band and mode changes, an SSB band (the patch loads),
+the menus it touches, sleep and wake, and that settings and memory survive an update. The ad hoc protocol in [Remote control](remote.md)
+can drive the receiver and take screenshots from a script. Any key sent over USB cancels a running seek or scan, so do not poll the receiver while one runs.
+
+The first-start setup runs only on a receiver without saved settings. To test it without losing yours, save the settings area,
+erase it, run the setup and write the file back, as described in [Troubleshooting](troubleshooting.md#save-your-settings-before-a-reset-and-put-them-back).
+
 ## Release process
 
-1. Bump the `VER_APP` constant in the `Common.h` file
-2. If the new version has a different preferences layout, bump `VER_SETTINGS`, `VER_BANDS` (bands and VFO slots), `VER_MEMORIES`, or `VER_STORAGE` as well (it will force the corresponding preferences section reset)
-3. Generate the CHANGELOG.md by running `uv run towncrier build --version X.XX`
-4. Add and commit the changes with a message like "Release X.XX", then push them to the repository
-5. Once the build is complete, download, flash and test it!
-6. Tag the release and push the tag `git tag -a vX.XX -m 'Version X.XX' && git push --follow-tags` (the tag should start with `v`!)
+A NOVAATS version has three parts, for example **2.51.1**: the first two come from `VER_APP` (the firmware base, 251) and the last from `VER_NOVAATS` (the NOVAATS release number). Tags have the form `vX.XX.N`. The receiver's **Update FW** compares this number with the latest release, so every release needs a higher one.
+
+1. Bump `VER_NOVAATS` in `Common.h`. When the firmware base changes, bump `VER_APP` and set `VER_NOVAATS` back to 1
+2. If the new version has a different preferences layout, bump `VER_SETTINGS`, `VER_BANDS` (bands and VFO slots), `VER_MEMORIES`, or `VER_STORAGE` as well (it will force the corresponding preferences to be reset to defaults after the update)
+3. Run the checks in [Testing](#testing)
+4. Generate the CHANGELOG.md by running `uv run towncrier build --version X.XX.N`
+5. Add and commit the changes with a message like "Release X.XX.N", then push them to the repository
+6. Tag the release and push the tag `git tag -a vX.XX.N -m 'Version X.XX.N' && git push --follow-tags` (the tag should start with `v`!). The build workflow then creates the release with an archive and an `-ota.bin` file for each variant
+7. Download the release files, flash them and test on a receiver
 
 Increase `VER_OTA` in `Common.h` when a release requires USB flashing, such as after a partition-table or bootloader change. Keep the increased value in subsequent releases so users who skip versions still receive the USB requirement. Updates between different `VER_OTA` values require USB, including downgrades.

@@ -7,8 +7,8 @@
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
 project = 'NOVAATS'
-copyright = '2025, ATS Mini Community'
-author = 'ATS Mini Community'
+copyright = '2025-2026, NOVAATS contributors and the ATS Mini community'
+author = 'NOVAATS contributors'
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
