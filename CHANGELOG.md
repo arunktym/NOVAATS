@@ -4,6 +4,36 @@ The user manual and the flashing instructions are in the [NOVAATS repository](ht
 
 <!-- towncrier release notes start -->
 
+## 2.51.2 (2026-12-29)
+
+
+### Added
+
+- Added a web installer page that writes the current release from the browser.
+- Settings → Stations → Update lists downloads the current city station lists over Wi-Fi.
+- The alarm can sound every day, Monday to Friday or at weekends, and a click snoozes it for nine minutes.
+- The web Config page can download a backup of all settings and restore it.
+
+
+### Changed
+
+- Auto Store checks each station a second time, names FM stations from RDS, and keeps the strongest stations when the memory is nearly full. ETM also checks each station twice.
+- Favorites are kept separately for each memory bank, and the alarm remembers the bank of its memory slot.
+- On the clock screen the weather and the tuned station take turns each minute.
+- Simple menu style now shows only the essentials: eight menu entries and thirteen settings.
+
+
+### Fixed
+
+- A memory slot with an unknown band or mode, for example from a damaged bank file, is treated as empty instead of risking a crash.
+- Direct frequency entry on the web Remote page reads numbers above 108 as kHz, so medium wave frequencies such as 630 work.
+- Saved settings that point outside the valid choices, for example after restoring a backup from another version, are reset to safe values instead of risking a crash.
+- The Log It menu line no longer re-reads the whole log each time it is drawn.
+- The listening history of a memory slot starts again when a different station is stored in it.
+- The live status on the web Remote page keeps updating when a station name contains characters outside plain ASCII.
+- The weather now loads as soon as Wi-Fi is connected instead of only after five minutes.
+- Two station names in the NSW Utility list were longer than the nine characters a memory slot can hold and were cut short.
+
 ## 2.51.1 (2026-12-29)
 
 
